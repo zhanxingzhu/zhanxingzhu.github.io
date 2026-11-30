@@ -894,7 +894,7 @@ Object.assign(KIT, (() => {
     AF.note(el.theta, "θ", "The chance that one rewrite of a productive node beats its best child so far. It appears only in the paper's argument; the value 0.1 is invented.", "Sec. 4.1 of the paper");
     AF.note(el.prior, "Prior odds", "q0 = 0.9: before any rewrite the node is productive with probability 0.9, so the odds are 0.9 to 0.1, or 9 to 1. Invented for illustration.");
     AF.note(el.oddsLab, "Posterior odds", "By Bayes' rule (Eq. 5), the odds after f failures are q0 / (1 − q0) × (1 − θ)^f. The probability itself is not exponential in f; the odds are, so they fall on a straight line here.", "Eq. 5 of the paper");
-    AF.note(el.puctLab, "Q", "PUCT's value term, taken from the scores of the node's children. Its exploration bonus shrinks as 1/(1 + N) with visits, but Q itself stays put while children keep scoring well.", "Sec. 4.1 of the paper");
+    AF.note(el.puctLab, "Q", "The exploration bonus decays sublinearly with visit count. The blue line shows the value term Q, which stays flat in this example because the children keep scoring at the same level.", "Sec. 4.1 of the paper");
     AF.note(el.zetaLab, "ρ^(f/D)", "ZetaEvolve's discount, with f = n + c, ρ = 0.96 and D = log(e + kN) = 1.744 at step N = 30. Each failure multiplies the priority by 0.977: small, but candidates' scores differ by fractions of a percent (Fig. 5).", "Eq. 6 of the paper");
     AF.note(el.yt, "Logarithmic scale", "Each line is divided by its value before the first failure. On a logarithmic scale a constant factor per failure gives a straight line.");
   }
