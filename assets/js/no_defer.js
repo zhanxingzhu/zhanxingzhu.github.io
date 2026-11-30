@@ -1,6 +1,6 @@
 // add bootstrap classes to tables
 $(document).ready(function () {
-  $("table").each(function () {
+  $("table").not(".visual-summary table").each(function () {
     if (document.documentElement.getAttribute("data-theme") == "dark") {
       $(this).addClass("table-dark");
     } else {

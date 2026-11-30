@@ -21,7 +21,7 @@ let setTheme = (theme) => {
     document.documentElement.setAttribute("data-theme", theme);
 
     // Add class to tables.
-    let tables = document.getElementsByTagName("table");
+    const tables = document.querySelectorAll("table:not(.visual-summary table)");
     for (let i = 0; i < tables.length; i++) {
       if (theme == "dark") {
         tables[i].classList.add("table-dark");
