@@ -13,7 +13,8 @@ summary_css: /assets/blog/zetaevolve/visual-summary.css
 <p class="byline">Zhanxing Zhu · Joint work with Jiyang Shen, Xiaojing Zhang and Bochen Lyu</p>
 <p class="links"><a href="https://neurips.cc/virtual/2026/poster/150403">NeurIPS 2026</a><a href="https://openreview.net/forum?id=iIaNX5zzat">OpenReview</a><a href="https://openreview.net/pdf?id=iIaNX5zzat">PDF</a></p>
 
-<p>Systems such as AlphaEvolve<a class="cite" href="#ref-1">[1]</a> discover programs by evolution: a language model rewrites a program, an evaluator scores the result, and the best programs are rewritten again, so that a tree of programs grows. With the model frozen, what remains to decide at every step is which of the programs found so far to rewrite next. The rules in use make this choice from scores. MAP-Elites sampling draws parents at random from pools of good and diverse programs; PUCT, borrowed from game-tree search<a class="cite" href="#ref-2">[2]</a> and adapted to program search<a class="cite" href="#ref-3">[3]</a>, favours programs whose children score well. In our NeurIPS 2026 paper we argue that the choice should rest on a program’s history instead: what its earlier rewrites produced, and whether its line of descent is still improving. Our rule, ZetaEvolve, turns that history into a potential value. With a frozen 8B model it beats MAP-Elites sampling and PUCT under the same budget, and, given many cheap samples, it keeps pace with systems built on GPT-5 and Gemini-3-Pro.</p>
+<p>In systems such as AlphaEvolve<a class="cite" href="#ref-1">[1]</a>, a language model rewrites programs and an evaluator scores each new version. The search keeps the best versions and rewrites them again, building a tree of programs. With the model frozen, the search still has to decide which program to rewrite next. Existing rules use scores to choose the parent. MAP-Elites sampling draws parents at random from pools of high-scoring and diverse programs. PUCT, borrowed from game-tree search<a class="cite" href="#ref-2">[2]</a> and adapted to program search<a class="cite" href="#ref-3">[3]</a>, favours programs whose children score well.</p>
+<p>In our NeurIPS 2026 paper, we use a program’s history to make that choice. ZetaEvolve assigns each candidate a potential value based on what earlier rewrites produced and whether its lineage is still improving. With a frozen 8B model, ZetaEvolve beats MAP-Elites sampling and PUCT at the same budget. Given many inexpensive samples, it also keeps pace with systems built on GPT-5 and Gemini-3-Pro.</p>
 
 <p>Colour means the same thing in every figure:</p>
 <div class="key">
@@ -23,12 +24,12 @@ summary_css: /assets/blog/zetaevolve/visual-summary.css
 <span><i style="background:#a86e08"></i>MAP-Elites sampling and other search systems</span>
 <span><i style="background:#b63629"></i>stagnation: rewrites that brought no improvement</span>
 </div>
-<p class="hint">Labels followed by a small dot <b>•</b> and terms with a dotted underline carry a note. Hover over them, or tap. In Figs. 7 and 8 some notes sit on the titles and axes of the reproduced pictures. Sections 9 to 14, after the story, give the method and the evidence in detail.</p>
+<p class="hint">Labels followed by a small dot <b>•</b> and terms with a dotted underline carry a note. Hover over them, or tap. In Figs. 7 and 8, the titles and axes of the original plots also have notes. Sections 9 to 14 give the derivations and experimental details.</p>
 
 <h2>1. Rewrite, evaluate, keep, repeat</h2>
 <p class="ask">What does a self-evolving search decide at each step?</p>
 
-<p>We follow one task through the page: pack 26 circles into a unit square so that their radii add up to as much as possible, a benchmark used by ThetaEvolve<a class="cite" href="#ref-4">[4]</a> and earlier work. Each node of the tree is a program that builds a packing, and its score is the sum of the radii. Every step runs the same loop (<a href="#fig-loop">Fig. 1</a>). Since the model is frozen, the one real choice is the first: which nodes to rewrite.</p>
+<p>Our running example comes from a benchmark used by ThetaEvolve<a class="cite" href="#ref-4">[4]</a> and earlier work. The task is to pack 26 circles into a unit square and maximise the sum of their radii. Each node of the tree is a program that builds a packing, and its score is the sum of the radii. Every step runs the same loop (<a href="#fig-loop">Fig. 1</a>). With the model frozen, the search controls which nodes enter the next round of rewrites.</p>
 
 <figure class="anim" id="fig-loop">
 <div class="anim-stage"><svg viewBox="0 0 680 310" role="img" aria-label="A search tree of programs; one node is selected, a frozen language model rewrites it into four children, an evaluator scores them, and the best child joins the tree"></svg></div>
@@ -41,7 +42,7 @@ summary_css: /assets/blog/zetaevolve/visual-summary.css
 <button type="button" class="anim-play" aria-label="Pause"></button>
 </div>
 <div class="anim-cap">
-<p><strong>Tree.</strong> The search so far. Each node is a program with its score; an edge joins a program to the rewrite that came from it.</p>
+<p><strong>Tree.</strong> Each node shows a program and its score. An edge connects each rewrite to the program it came from.</p>
 <p hidden><strong>Select.</strong> A selection rule picks the parents to rewrite: one here, 32 per step in the paper. Every node’s score is known. How much better its branch can still get is not.</p>
 <p hidden><strong>Rewrite.</strong> The frozen language model reads the parent’s program and writes new versions of it: four here, sixteen per parent in the paper.</p>
 <p hidden><strong>Evaluate.</strong> The evaluator runs each new program and scores the packing it returns. One child beats its parent B.</p>
@@ -53,7 +54,7 @@ summary_css: /assets/blog/zetaevolve/visual-summary.css
 <h2>2. Score-based rules keep feeding stalled branches</h2>
 <p class="ask">Where do current selection rules waste their budget?</p>
 
-<p>Four candidates in this tree have different histories (<a href="#fig-rules">Fig. 2</a>). A and D have the highest scores, but A’s last seven rewrites produced nothing better and D’s line of descent has set no new best for six generations. B has just improved, and C is the child that did it. Each rule now picks two of them; the picture follows Fig. 1 of the paper.</p>
+<p>Four candidates in this tree have different histories (<a href="#fig-rules">Fig. 2</a>). A and D have the highest scores, but A’s last seven rewrites produced nothing better and D’s line of descent has set no new best for six generations. Rewriting B just produced a better child, C. Following Fig. 1 of the paper, we illustrate how each rule chooses two candidates.</p>
 
 <figure class="anim" id="fig-rules">
 <div class="anim-stage"><svg viewBox="0 0 680 300" role="img" aria-label="The same tree with four candidates; MAP-Elites draws two at random, PUCT picks the two stalled nodes, ZetaEvolve picks the two that are still improving"></svg></div>
@@ -70,13 +71,13 @@ summary_css: /assets/blog/zetaevolve/visual-summary.css
 <p hidden><strong>PUCT.</strong> PUCT ranks a node by its children’s scores plus an exploration bonus weighted by its own score. It returns to A, whose children score well without beating it, and it does not see that D’s lineage has stalled.</p>
 <p hidden><strong>ZetaEvolve.</strong> ZetaEvolve reads the histories. It holds back A and D and spends the step on B and C, where an improvement has just happened.</p>
 </div>
-<figcaption><strong>Figure 2.</strong> Three selection rules on four candidate nodes, after Fig. 1 of the paper. Histories and scores are invented. The picks of MAP-Elites and PUCT show the failure modes of Sec. 4.1 of the paper and are not computed; ZetaEvolve’s are computed in <a href="#fig-value">Fig. 5</a>.</figcaption>
+<figcaption><strong>Figure 2.</strong> Three selection rules on four candidate nodes, after Fig. 1 of the paper. Histories and scores are invented. We chose the MAP-Elites and PUCT examples to illustrate the failure modes in Sec. 4.1 of the paper. We calculate ZetaEvolve’s choices in <a href="#fig-value">Fig. 5</a>.</figcaption>
 </figure>
 
 <h2>3. A node is known only through its history</h2>
 <p class="ask">What can the search observe about a node?</p>
 
-<p>We model the local search around each node as a partially observable Markov decision process (POMDP)<a class="cite" href="#ref-5">[5]</a>. What decides whether rewriting a node pays off is hidden; what the search can see is the node’s history. <a href="#fig-pomdp">Fig. 3</a> replays the rewrite of B from Fig. 1 in these terms.</p>
+<p>We model the local search around each node as a partially observable Markov decision process (POMDP)<a class="cite" href="#ref-5">[5]</a>. The search observes a node’s history. Whether another rewrite can improve on its best child remains hidden. <a href="#fig-pomdp">Fig. 3</a> replays the rewrite of B from Fig. 1 in these terms.</p>
 
 <figure class="anim" id="fig-pomdp">
 <div class="anim-stage"><svg viewBox="0 0 680 330" role="img" aria-label="Node B with its hidden state, its observable history, the rewrite as an action, and the history updated by the outcome"></svg></div>
@@ -90,10 +91,10 @@ summary_css: /assets/blog/zetaevolve/visual-summary.css
 </div>
 <div class="anim-cap">
 <p><strong>Hidden state.</strong> Whether B is worth rewriting depends on how far its program is from the best possible packing. That cannot be read off the code.</p>
-<p hidden><strong>History.</strong> What can be seen is B’s history: the scores on its path from the root, its program and score, its children so far, and statistics drawn from them.</p>
-<p hidden><strong>Action.</strong> Rewriting B is one action in two parts: the model first writes guidance, what to try, and then a new program, which the evaluator scores.</p>
+<p hidden><strong>History.</strong> For B, the search knows the scores on the path from the root, B’s program and score, the children it has produced and statistics computed from them.</p>
+<p hidden><strong>Action.</strong> To rewrite B, the model first describes what to try, then writes a program using that guidance. The evaluator scores the new program.</p>
 <p hidden><strong>Update.</strong> The outcome joins B’s history: B now has a child C that beats it by 0.006. The search keeps track of this history, never of the hidden state.</p>
-<p hidden><strong>Value.</strong> The value of a history is what rewriting it can still gain. With the model frozen, the search can raise the expected value only by choosing which histories to rewrite.</p>
+<p hidden><strong>Value.</strong> A history’s value is the future gain we expect from expanding that node. With the model frozen, the search can raise its expected return only by choosing which histories to expand.</p>
 </div>
 <figcaption><strong>Figure 3.</strong> The node-centred POMDP of Sec. 3 of the paper, on node B of Fig. 1. The guidance text echoes Fig. 2 of the paper; program and scores are invented. Symbols as in the paper: <i>s</i> hidden state, <i>h</i> history, <i>a</i> = (<i>z</i>, <i>o</i>) action, <i>V</i> value.</figcaption>
 </figure>
@@ -101,7 +102,7 @@ summary_css: /assets/blog/zetaevolve/visual-summary.css
 <h2>4. Each failed rewrite should cut priority by the same factor</h2>
 <p class="ask">How fast should a stalled node lose priority?</p>
 
-<p>Suppose a node is either still productive or exhausted, and each rewrite of a productive node beats the best child so far with a fixed chance. Then every failure multiplies the odds that the node is still productive by the same factor (Eq. 5 of the paper). <a href="#fig-decay">Fig. 4</a> follows the odds and compares what PUCT and ZetaEvolve do with the same failures.</p>
+<p>Suppose a node is either still productive or exhausted, and that every rewrite of a productive node has a fixed probability of beating its best child so far. Then every failure multiplies the odds that the node is still productive by the same factor (Eq. 5 of the paper). <a href="#fig-decay">Fig. 4</a> traces those odds alongside PUCT’s value term and ZetaEvolve’s priority through the same sequence of failures.</p>
 
 <figure class="anim" id="fig-decay">
 <div class="anim-stage"><svg viewBox="0 0 680 300" role="img" aria-label="A node that keeps failing: the odds that it is still productive fall by a constant factor per failure, PUCT's value term stays flat, ZetaEvolve's priority falls by a constant factor"></svg></div>
@@ -116,7 +117,7 @@ summary_css: /assets/blog/zetaevolve/visual-summary.css
 <p><strong>Two kinds.</strong> A productive node beats its best child with chance <i>θ</i> at each rewrite; an exhausted node never does. Before any rewrite, the odds are 9 to 1 that the node is productive.</p>
 <p hidden><strong>Failures.</strong> After <i>f</i> failed rewrites, Bayes’ rule multiplies these odds by (1 − <i>θ</i>)<sup><i>f</i></sup>, here 0.9 per failure: a straight line on this logarithmic scale.</p>
 <p hidden><strong>PUCT.</strong> PUCT’s value term is the average score of the children. If they keep scoring at the same level without beating the best, it does not fall, however many rewrites fail.</p>
-<p hidden><strong>ZetaEvolve.</strong> ZetaEvolve multiplies a node’s priority by the same factor at every failure, as the odds do: 0.977 at step 30 with the paper’s <i>ρ</i> = 0.96.</p>
+<p hidden><strong>ZetaEvolve.</strong> At each failure, ZetaEvolve also multiplies priority by a constant factor. Its factor is 0.977 at step 30 with the paper’s <i>ρ</i> = 0.96.</p>
 </div>
 <figcaption><strong>Figure 4.</strong> How priority should fall with failed rewrites. The odds follow Eq. 5 of the paper with an invented <i>θ</i> = 0.1 and prior odds of 9 to 1. ZetaEvolve’s factor uses the paper’s <i>ρ</i> = 0.96 and <i>k</i> = 0.1 at step <i>N</i> = 30. The PUCT line assumes children that keep scoring at one level. Logarithmic scale, relative to the value before the first failure.</figcaption>
 </figure>
@@ -124,7 +125,7 @@ summary_css: /assets/blog/zetaevolve/visual-summary.css
 <h2>5. Potential value: discount stagnation, reward gains</h2>
 <p class="ask">How does ZetaEvolve turn a history into a priority?</p>
 
-<p>ZetaEvolve gives every candidate a potential value (Eq. 6 of the paper). It discounts the node’s score geometrically by two counts of stagnation: <i>n</i>, its own rewrites without a better child, and <i>c</i>, the generations of its lineage without a new best. A bonus rewards the largest improvement its children have made. <a href="#fig-value">Fig. 5</a> computes it for the four candidates of Fig. 2 with the paper’s settings.</p>
+<p>ZetaEvolve gives every candidate a potential value (Eq. 6 of the paper). It discounts the node’s score geometrically by two counts of stagnation: <i>n</i>, its own rewrites without a better child, and <i>c</i>, the generations of its lineage without a new best. A bonus rewards the largest gain any child has made over its parent. <a href="#fig-value">Fig. 5</a> works through the resulting priorities for the four candidates of Fig. 2 using the paper’s settings.</p>
 
 <figure class="anim" id="fig-value">
 <div class="anim-stage"><svg viewBox="0 0 680 320" role="img" aria-label="The potential value of the four candidates: the score of A is discounted for its stalled rewrites, the score of D for its stalled lineage, B gains a bonus, and the ranking changes so that B and C are selected"></svg></div>
@@ -149,7 +150,7 @@ summary_css: /assets/blog/zetaevolve/visual-summary.css
 <h2>6. A frozen 8B model keeps pace with frontier systems</h2>
 <p class="ask">How does it compare with search systems built on GPT-5 and Gemini?</p>
 
-<p>Tables 1 and 2 of the paper compare ZetaEvolve, run with a frozen 8B model distilled from DeepSeek-R1<a class="cite" href="#ref-6">[6]</a>, against four search systems run with GPT-5 or Gemini-3-Pro, as reported by AdaEvolve<a class="cite" href="#ref-7">[7]</a>: OpenEvolve, GEPA<a class="cite" href="#ref-8">[8]</a>, ShinkaEvolve<a class="cite" href="#ref-9">[9]</a> and AdaEvolve itself. <a href="#fig-frontier">Fig. 6</a> sets ZetaEvolve against the best of those eight runs on each task. The budgets differ widely, so this compares whole systems, not selection rules; Section 7 holds everything else fixed.</p>
+<p>Tables 1 and 2 of the paper give results for ZetaEvolve using a frozen 8B model distilled from DeepSeek-R1<a class="cite" href="#ref-6">[6]</a>. For comparison, AdaEvolve<a class="cite" href="#ref-7">[7]</a> reports results for four search systems using GPT-5 or Gemini-3-Pro. These are OpenEvolve, GEPA<a class="cite" href="#ref-8">[8]</a>, ShinkaEvolve<a class="cite" href="#ref-9">[9]</a> and AdaEvolve itself. <a href="#fig-frontier">Fig. 6</a> compares ZetaEvolve with the best of those eight runs on each task. Since the budgets differ widely, these are comparisons between whole systems. Section 7 isolates the selection rule.</p>
 
 <figure class="anim" id="fig-frontier">
 <div class="anim-stage"><svg viewBox="0 0 680 374" role="img" aria-label="Average scores on eight tasks: ZetaEvolve against the best of eight frontier-model runs, with the budgets of each side"></svg></div>
@@ -161,8 +162,8 @@ summary_css: /assets/blog/zetaevolve/visual-summary.css
 </div>
 <div class="anim-cap">
 <p><strong>Maths.</strong> On four mathematical tasks ZetaEvolve is level with the best frontier-model system on two, just behind on one, and ahead on signal processing.</p>
-<p hidden><strong>Systems.</strong> On four systems tasks it has the highest reported average on all four. The Prism score comes from a low-coverage, high-quality regime that the published metric rewards (Appendix F.8 of the paper).</p>
-<p hidden><strong>Budgets.</strong> The two sides spend very differently: 100 generations of a frontier model per run, against 30,720 generations of a small open model on two GPUs.</p>
+<p hidden><strong>Systems.</strong> ZetaEvolve has the highest reported average on each of the four systems tasks. The Prism score comes from a low-coverage, high-quality regime that the published metric rewards (Appendix F.8 of the paper).</p>
+<p hidden><strong>Budgets.</strong> Each frontier-model run counted 100 accepted generations. ZetaEvolve generated 30,720 programs with a small open model on two GPUs.</p>
 </div>
 <figcaption><strong>Figure 6.</strong> Average scores from Tables 1 and 2 of the paper; higher is better. Amber: the highest average among eight baseline runs, named above each pair. Green: ZetaEvolve with Distill-Qwen3-8B for 60 steps. Whiskers show the reported ±. Each pair of bars has its own scale, starting at zero. Budgets from Table 9.</figcaption>
 </figure>
@@ -187,7 +188,7 @@ summary_css: /assets/blog/zetaevolve/visual-summary.css
 <p hidden><strong>Autocorrelation.</strong> For the third autocorrelation inequality, lower is better. The plot shows the reciprocal, so that higher is better in every panel.</p>
 <p hidden><strong>All three.</strong> ZetaEvolve has the best average on all three tasks. Second place goes to Zeta<sup>−</sup>+PUCT on two of them and to ThetaEvolve on circle packing.</p>
 </div>
-<figcaption><strong>Figure 7.</strong> Fig. 3 of the paper, reproduced unchanged: best score so far against step, Distill-Qwen3-8B, 60 steps. Our additions are the light that moves between the panels and the final averages above them, from Table 3. ThetaEvolve’s values (*) are those reported in its own paper with 65 × 512 rollouts; its curves are a re-run under the same configuration.</figcaption>
+<figcaption><strong>Figure 7.</strong> We reproduce Fig. 3 of the paper unchanged. It shows the best score so far at each step (Distill-Qwen3-8B, 60 steps). We highlight each panel in turn and give the final averages from Table 3 above the panels. The ThetaEvolve values marked (*) come from its own paper, which used 65 × 512 rollouts. Its curves come from our rerun under the same configuration as ZetaEvolve.</figcaption>
 </figure>
 
 <h2>8. A tree neither too wide nor too deep</h2>
@@ -208,14 +209,14 @@ summary_css: /assets/blog/zetaevolve/visual-summary.css
 <p><strong>ThetaEvolve.</strong> MAP-Elites sampling keeps every program it generates and spreads its effort across the tree. The tree is wide, with most programs at middle depths.</p>
 <p hidden><strong>PUCT.</strong> Zeta<sup>−</sup>+PUCT pushes down a few lines. The tree is deep and thin, with long chains of rewrites.</p>
 <p hidden><strong>ZetaEvolve.</strong> ZetaEvolve lies between the two: it goes deep where improvement continued, without PUCT’s long thin tail.</p>
-<p hidden><strong>Stalled subtrees.</strong> The paper also counts stalled subtrees, whose descendants improve little or not at all on their root (its Fig. 5): 342 under Zeta<sup>−</sup>+PUCT, 57 under ZetaEvolve.</p>
+<p hidden><strong>Stalled subtrees.</strong> In Fig. 5 of the paper we counted subtrees whose descendants barely improve on the root or never improve at all. We found 342 under Zeta<sup>−</sup>+PUCT, 57 under ZetaEvolve.</p>
 </div>
 <figcaption><strong>Figure 8.</strong> Fig. 6 of the paper, reproduced unchanged: number of programs at each depth of the search tree (root = 1), ProRL-1.5B-v2, 100 steps. The paper draws all bars in one colour; our labels name the rules in the page’s colours. The counts of stalled subtrees are from Fig. 5 of the paper.</figcaption>
 </figure>
 
-<p>Self-evolving search is usually improved with better prompts, stronger models or reinforcement learning. Our results point to a cheaper lever: decide what to rewrite from each program’s history. A potential value that discounts stagnation and rewards recent gains lets a frozen 8B model beat MAP-Elites sampling and PUCT at equal budget, and keep pace with frontier-model systems. For the packing: stop polishing the programs that have stopped improving, and rewrite the ones that just did.</p>
+<p>Self-evolving search is usually improved with better prompts, stronger models or reinforcement learning. Another option is to change where the search spends its existing budget. In the packing example, A and D still score well, yet the recent gain came from rewriting B. Using that history to discount stagnation and reward gains lets a frozen 8B model beat MAP-Elites sampling and PUCT at equal budget. With many inexpensive samples, it keeps pace with frontier-model systems.</p>
 
-<div class="part"><span class="label">For experts</span><p>The eight figures above tell the story. The sections below give the details: the decision problem, the argument for a geometric discount, the exact potential value and algorithm, the ablations and controls, a test of whether the statistics predict future gains, and the budgets and evaluators behind the numbers. Equation, table and appendix numbers are those of the paper.</p></div>
+<div class="part"><span class="label">For experts</span><p>The next sections formalise the decision problem behind the eight figures above, motivate the geometric discount and give the full algorithm for computing and using the potential value. They also detail the ablations, controls, predictive tests, budgets and evaluators. Equation, table and appendix numbers are those of the paper.</p></div>
 
 <h2 id="pomdp">9. The node-centred POMDP</h2>
 <p class="ask">What exactly is the decision problem?</p>
@@ -223,11 +224,11 @@ summary_css: /assets/blog/zetaevolve/visual-summary.css
 <div class="eq"><span class="f"><i>V</i>(<i>h</i><sub><i>t</i></sub>) = 𝔼<sub><i>a</i><sub><i>t</i></sub>∼<i>π</i>(·|<i>h</i><sub><i>t</i></sub>)</sub> [ <i>Q</i>(<i>h</i><sub><i>t</i></sub>, <i>a</i><sub><i>t</i></sub>) ],&ensp; <i>Q</i>(<i>h</i><sub><i>t</i></sub>, <i>a</i><sub><i>t</i></sub>) = 𝔼 [ <i>r</i><sub><i>t</i></sub> + <i>γ</i> <i>V</i>(<i>h</i><sub><i>t</i>+1</sub>) | <i>h</i><sub><i>t</i></sub>, <i>a</i><sub><i>t</i></sub> ]</span><span class="no">(2)</span></div>
 <p>In self-evolving search, step <span class="m"><i>t</i></span> has a set <span class="m"><i>U</i><sub><i>t</i></sub></span> of expandable nodes, and each node <span class="m"><i>u</i></span> carries its own local process. Its latent state <span class="m"><i>s</i><span class="ss"><span><i>u</i></span><span><i>t</i></span></span></span> is the structural and logical gap between its program and the global optimum. Its observable history <span class="m"><i>h</i><span class="ss"><span><i>u</i></span><span><i>t</i></span></span></span> holds its program, context programs, their scores, its ancestor path and the outcomes of its expanded children. Expanding <span class="m"><i>u</i></span> is the action <span class="m"><i>a</i><sub><i>t</i></sub> = (<i>z</i><sub><i>t</i></sub>, <i>o</i><sub><i>t</i>+1</sub>)</span>: guidance text, then a child program. The policy factorises and the history is updated with the outcome:</p>
 <div class="eq"><span class="f"><i>π</i>(<i>a</i><sub><i>t</i></sub> | <i>h</i><span class="ss"><span><i>u</i></span><span><i>t</i></span></span>) = <i>π</i><sub>text</sub>(<i>z</i><sub><i>t</i></sub> | <i>h</i><span class="ss"><span><i>u</i></span><span><i>t</i></span></span>) <i>π</i><sub>code</sub>(<i>o</i><sub><i>t</i>+1</sub> | <i>h</i><span class="ss"><span><i>u</i></span><span><i>t</i></span></span>, <i>z</i><sub><i>t</i></sub>),&ensp; <i>h</i><span class="ss"><span><i>u</i></span><span><i>t</i>+1</span></span> = Update(<i>h</i><span class="ss"><span><i>u</i></span><span><i>t</i></span></span>, <i>z</i><sub><i>t</i></sub>, <i>o</i><sub><i>t</i>+1</sub>, <i>r</i>(<i>o</i><sub><i>t</i>+1</sub>))</span><span class="no">Sec. 3.1</span></div>
-<p>The child plays two parts: it completes the action, and it is the new node whose own history starts there. The objective is the value of the histories the search chooses to expand, where <span class="m"><i>d</i><sub><i>V</i></sub></span> is the distribution over expanded histories that the traversal induces:</p>
+<p>Generating the child completes the action and creates a node with a history of its own. The objective is the value of the histories the search chooses to expand, where <span class="m"><i>d</i><sub><i>V</i></sub></span> is the distribution over expanded histories that the traversal induces:</p>
 <div class="eq"><span class="f"><i>J</i>(<i>π</i>, <i>d</i><sub><i>V</i></sub>) = 𝔼<sub><i>h</i><sup><i>u</i></sup>∼<i>d</i><sub><i>V</i></sub></sub> 𝔼<sub><i>a</i>∼<i>π</i>(·|<i>h</i><sup><i>u</i></sup>)</sub> <i>Q</i>(<i>h</i><sup><i>u</i></sup>, <i>a</i>)</span><span class="no">(3)</span></div>
 <p>With a frozen model, <span class="m"><i>π</i></span> is fixed and <span class="m"><i>V</i>(<i>h</i>)</span> is a fixed function of the history, so all that is left to optimise is <span class="m"><i>d</i><sub><i>V</i></sub></span>:</p>
 <div class="eq"><span class="f"><i>J</i><sup>⋆</sup> = <span class="big"><small>&nbsp;</small><b>max</b><small><i>d</i><sub><i>V</i></sub></small></span> 𝔼<sub><i>h</i><sup><i>u</i></sup>∼<i>d</i><sub><i>V</i></sub></sub> <i>V</i>(<i>h</i><sup><i>u</i></sup>),&emsp; greedy: <i>h</i><sup>⋆</sup> = arg max<sub><i>h</i><sup><i>u</i></sup> ∈ <i>H</i><sub><i>t</i></sub></sub> <i class="hat">V</i>(<i>h</i><sup><i>u</i></sup>)</span><span class="no">(4), (7)</span></div>
-<p>ZetaEvolve replaces <span class="m"><i>V</i></span> by the estimate <span class="m"><i class="hat">V</i></span> of Eq. 6 and expands the best histories, 32 per step, subject to sibling blocking (Section 11). We do not learn <span class="m"><i>V</i></span> with a network: the search shifts its own distribution as it goes, rollouts are expensive, and every rollout changes the history it came from, so no state can be revisited to collect training data.</p>
+<p>ZetaEvolve replaces <span class="m"><i>V</i></span> by the estimate <span class="m"><i class="hat">V</i></span> of Eq. 6 and expands the best histories, 32 per step, subject to sibling blocking (Section 11). We do not train a network to estimate <span class="m"><i>V</i></span>. Collecting training data would require expensive rollouts. The distribution of histories shifts as the search proceeds, and each rollout changes the history that produced it. We cannot revisit the same state to collect more training data.</p>
 
 <h2 id="decay">10. Why the discount is geometric</h2>
 <p class="ask">What goes wrong with PUCT, and what does Bayes’ rule suggest instead?</p>
@@ -239,9 +240,9 @@ summary_css: /assets/blog/zetaevolve/visual-summary.css
 <li><b>No lineage.</b> A node on a branch that has not improved for many generations should be held back even if its own score is high. PUCT has no term for this.</li>
 <li><b>Sublinear decay.</b> The exploration bonus decays sublinearly with visit count. This suits the task of estimating a fixed mean. In self-evolving search, we want to know whether another rewrite can improve on the best child seen so far.</li>
 </ol>
-<p>For the last point, let <span class="m"><i>Z</i><sub><i>u</i></sub> ∈ {0, 1}</span> say whether node <span class="m"><i>u</i></span> is still productive, with prior <span class="m">Pr(<i>Z</i><sub><i>u</i></sub> = 1) = <i>q</i><sub>0</sub></span>. A productive node’s next child beats the best child so far, <span class="m"><i>m</i><span class="ss"><span>⋆</span><span><i>u</i></span></span></span>, with probability <span class="m"><i>θ</i></span>; an exhausted node’s never does. After <span class="m"><i>f</i></span> failures in a row, Bayes’ rule gives</p>
+<p>To see how a failed rewrite changes the evidence, let <span class="m"><i>Z</i><sub><i>u</i></sub> ∈ {0, 1}</span> say whether node <span class="m"><i>u</i></span> is still productive, with prior <span class="m">Pr(<i>Z</i><sub><i>u</i></sub> = 1) = <i>q</i><sub>0</sub></span>. A productive node’s next child beats the best child so far, <span class="m"><i>m</i><span class="ss"><span>⋆</span><span><i>u</i></span></span></span>, with probability <span class="m"><i>θ</i></span>. For an exhausted node, that probability is zero. After <span class="m"><i>f</i></span> failures in a row, Bayes’ rule gives</p>
 <div class="eq"><span class="f">Pr(<i>Z</i><sub><i>u</i></sub> = 1 | <i>f</i> failures) = <span class="frac"><span><i>q</i><sub>0</sub>(1 − <i>θ</i>)<sup><i>f</i></sup></span><span>(1 − <i>q</i><sub>0</sub>) + <i>q</i><sub>0</sub>(1 − <i>θ</i>)<sup><i>f</i></sup></span></span>,&emsp; <span class="frac"><span>Pr(<i>Z</i><sub><i>u</i></sub> = 1 | <i>f</i> failures)</span><span>Pr(<i>Z</i><sub><i>u</i></sub> = 0 | <i>f</i> failures)</span></span> = <span class="frac"><span><i>q</i><sub>0</sub></span><span>1 − <i>q</i><sub>0</sub></span></span> (1 − <i>θ</i>)<sup><i>f</i></sup></span><span class="no">(5)</span></div>
-<p>The probability is not exponential in <span class="m"><i>f</i></span>, but the odds fall geometrically: tolerant of the first failures, firm once they accumulate. ZetaEvolve therefore models the value as <span class="m"><i>V</i>(<i>h</i><sup><i>u</i></sup>) ∝ <i>ρ</i><sup><i>f</i></sup></span>, with <span class="m">0 &lt; <i>ρ</i> &lt; 1</span> and <span class="m"><i>f</i></span> the accumulated evidence that the node has stopped paying off.</p>
+<p>The posterior probability falls with <span class="m"><i>f</i></span> along a non-exponential curve. The odds fall geometrically. This leaves room for a few early failures while steadily reducing the odds that a repeatedly failing node is still productive. ZetaEvolve therefore models the value as <span class="m"><i>V</i>(<i>h</i><sup><i>u</i></sup>) ∝ <i>ρ</i><sup><i>f</i></sup></span>, with <span class="m">0 &lt; <i>ρ</i> &lt; 1</span> and <span class="m"><i>f</i></span> the accumulated evidence that the node has stopped paying off.</p>
 
 <h2 id="potential">11. The potential value and the algorithm</h2>
 <p class="ask">How are the statistics defined, and how does one step run?</p>
@@ -253,7 +254,7 @@ summary_css: /assets/blog/zetaevolve/visual-summary.css
 <li><span class="m">Δ<sub>max</sub>(<i>u</i>) = max{0, max<sub><i>v</i>∈Child(<i>u</i>)</sub> (<i>r</i>(<i>v</i>) − <i>r</i>(<i>u</i>))}</span> is the largest improvement of a direct child over <span class="m"><i>u</i></span>, and 0 if there is none.</li>
 <li><span class="m"><i>N</i> = <i>t</i> + 1</span> measures global progress in rollout steps.</li>
 </ul>
-<p>The shifts by one leave the first revisit and the first stagnant generation unpenalised. The second term carries <span class="m">2<i>n</i><sub><i>u</i></sub></span> because it omits <span class="m"><i>c</i><sub><i>u</i></sub></span>, so that both terms decay at a similar rate. The scale <span class="m">log(e + <i>kN</i>)</span>, after the log <i>t</i> of UCB<a class="cite" href="#ref-10">[10]</a> and logarithmic cooling in simulated annealing, makes a given count weigh less as the search goes on: nodes left alone recover, while nodes that keep failing stay suppressed. The settings are <span class="m"><i>β</i> = 1.5</span>, <span class="m"><i>k</i> = 0.1</span> and <span class="m"><i>ρ</i> = 0.96</span>, shared across tasks and fixed before the main runs. Four further mechanisms shape each step (Appendix A.1):</p>
+<p>The shifts by one leave the first revisit and the first stagnant generation unpenalised. The second term carries <span class="m">2<i>n</i><sub><i>u</i></sub></span> because it omits <span class="m"><i>c</i><sub><i>u</i></sub></span>, so that both terms decay at a similar rate. The scale <span class="m">log(e + <i>kN</i>)</span>, after the log <i>t</i> of UCB<a class="cite" href="#ref-10">[10]</a> and logarithmic cooling in simulated annealing, reduces the penalty for a given count as the search progresses. A node left alone gradually regains priority, while one that keeps failing stays suppressed. We fixed <span class="m"><i>β</i> = 1.5</span>, <span class="m"><i>k</i> = 0.1</span> and <span class="m"><i>ρ</i> = 0.96</span> before the main runs and used them across tasks. Four further mechanisms shape each step (Appendix A.1):</p>
 <ul class="defs">
 <li><b>Ranked batch selection.</b> Candidates are sorted by <span class="m"><i class="hat">V</i></span> and <span class="m"><i>B</i> = 32</span> distinct parents are taken, each at most once per step, with <span class="m"><i>M</i> = 16</span> children each: 512 rollouts per step.</li>
 <li><b>Sibling blocking.</b> Once a node is selected, its siblings are excluded for the rest of the step, so that near-identical subtrees are not expanded together.</li>
@@ -271,7 +272,7 @@ summary_css: /assets/blog/zetaevolve/visual-summary.css
 
 <h2 id="ablations">12. Which parts carry the gain</h2>
 <p class="ask">Does each part of Eq. 6, and of the search around it, earn its place?</p>
-<p>Within Eq. 6 (Table 10: circle packing, the DeepSeek API, 100 calls), every component helps, and the multiplicative discount on the score term matters most:</p>
+<p>We tested each component of Eq. 6 on circle packing with the DeepSeek API (Table 10, 100 calls). Each component helps. Removing the multiplicative discount on the score term costs the most.</p>
 <div class="tbl"><table class="t1">
 <tr><th>Variant</th><th>Circle packing ↑</th></tr>
 <tr class="full"><td>ZetaEvolve, full</td><td class="n">2.6282 ± 0.0026</td></tr>
@@ -280,7 +281,7 @@ summary_css: /assets/blog/zetaevolve/visual-summary.css
 <tr><td>without <i>c</i><sub><i>u</i></sub> in the first exponent</td><td class="n">2.6011 ± 0.0372</td></tr>
 <tr><td>PUCT-style sublinear decay on both terms</td><td class="n">2.6090 ± 0.0318</td></tr>
 </table></div>
-<p>Simpler history-aware versions of PUCT do not reproduce the gain (Table 11: circle packing, DeepSeek-V4-Flash, 100 generations, three seeds, <span class="m"><i>D</i> = log(e + <i>kN</i>)</span>). Adding a stagnation discount to PUCT’s bonus makes it worse and far less stable than vanilla PUCT:</p>
+<p>In Table 11 we tested simpler history-aware versions of PUCT on circle packing (DeepSeek-V4-Flash, 100 generations, three seeds, <span class="m"><i>D</i> = log(e + <i>kN</i>)</span>). Neither reproduced ZetaEvolve’s gain. Adding a stagnation discount to the PUCT bonus lowered the mean score and made it far more variable across seeds than vanilla PUCT.</p>
 <div class="tbl"><table class="t1">
 <tr><th>Variant</th><th>Selection score</th><th>Circle packing ↑</th></tr>
 <tr class="full"><td>ZetaEvolve, full</td><td>Eq. 6</td><td class="n">2.6341 ± 0.0026</td></tr>
@@ -288,7 +289,7 @@ summary_css: /assets/blog/zetaevolve/visual-summary.css
 <tr><td>PUCT with expansion discount on <i>Q</i></td><td><i>Q ρ</i><sup>2<i>n</i><sub><i>u</i></sub>/<i>D</i></sup> + <i>U</i><sub>PUCT</sub></td><td class="n">2.6269 ± 0.0123</td></tr>
 <tr><td>PUCT with stagnation discount on <i>U</i></td><td><i>Q</i> + <i>U</i><sub>PUCT</sub> <i>ρ</i><sup><i>c</i><sub><i>u</i></sub>/<i>D</i></sup></td><td class="n">2.5545 ± 0.1370</td></tr>
 </table></div>
-<p>Among the mechanisms around Eq. 6 (Table 4: third autocorrelation inequality, Distill-Qwen3-8B, 60 steps, lower is better), removing any one costs accuracy, and top-2 retention matters most:</p>
+<p>To test the mechanisms around Eq. 6, we removed them one at a time (Table 4, third autocorrelation inequality, Distill-Qwen3-8B, 60 steps). Every removal raised the bound (lower is better). Removing top-2 retention had the largest effect.</p>
 <div class="tbl"><table class="t1">
 <tr><th>Variant</th><th>Autocorrelation ↓</th></tr>
 <tr class="full"><td>ZetaEvolve, full</td><td class="n">1.5134 ± 0.040</td></tr>
@@ -300,9 +301,9 @@ summary_css: /assets/blog/zetaevolve/visual-summary.css
 
 <h2 id="predict">13. History statistics predict future gains</h2>
 <p class="ask">Do the statistics forecast where improvement will still come from?</p>
-<p>Appendix F.7 replays 24 runs on circle packing, EPLB and Prism. Every expansion of a node <span class="m"><i>u</i></span> at step <span class="m"><i>t</i></span> is one record, scored by how far its subtree eventually climbs above the incumbent <span class="m"><i>M</i><sub><i>t</i></sub></span>, the best score before the expansion:</p>
+<p>In Appendix F.7 we replayed 24 runs on circle packing, EPLB and Prism. For each expansion of a node <span class="m"><i>u</i></span> at step <span class="m"><i>t</i></span>, we measured how far its subtree eventually rose above the incumbent <span class="m"><i>M</i><sub><i>t</i></sub></span>, the best score before the expansion:</p>
 <div class="eq"><span class="f"><i>G</i><sub><i>t</i>,<i>u</i></sub> = ( <i>M</i><span class="ss"><span>future</span><span><i>u</i></span></span> − <i>M</i><sub><i>t</i></sub> )<sub>+</sub></span><span class="no">(8)</span></div>
-<p><a href="#fig-predict">Fig. 9</a> shows how well sets of statistics rank these gains, and, within each third of a run, how well they tell whether the subtree will ever beat the incumbent.</p>
+<p><a href="#fig-predict">Fig. 9</a> tests whether the statistics rank those future gains correctly. We also split each run into thirds and asked whether the statistics could identify the subtrees that would eventually beat the incumbent.</p>
 
 <figure class="anim" id="fig-predict">
 <div class="anim-stage"><svg viewBox="0 0 680 290" role="img" aria-label="Spearman correlation of four sets of statistics with future gain, and AUROC by stage of the search with and without the stagnation counts"></svg></div>
@@ -328,9 +329,9 @@ summary_css: /assets/blog/zetaevolve/visual-summary.css
 <tr><td>ZetaEvolve</td><td>Distill-Qwen3-8B</td><td class="n">60 × 512</td><td class="n">30,720</td><td>2 × H100</td></tr>
 <tr><td>OpenEvolve, GEPA, ShinkaEvolve, AdaEvolve</td><td>GPT-5 or Gemini-3-Pro</td><td class="n">100 × 1</td><td class="n">100</td><td>not reported</td></tr>
 </table></div>
-<p>AdaEvolve may make auxiliary calls beyond its 100 accepted generations. In the controlled comparison of Section 7, ZetaEvolve and Zeta<sup>−</sup>+PUCT use 30,720 rollouts, and ThetaEvolve’s reported result 33,280 (65 × 512).</p>
-<p><b>Matched backbones.</b> With the same model and 100 iterations each, ZetaEvolve has the higher mean against AdaEvolve on five mathematical tasks with DeepSeek-V3 (Table 7; circle packing 2.6282 ± 0.0026 against 2.6191 ± 0.0004), and on EPLB and Prism with DeepSeek-V4-Flash and with Qwen3-Coder-Next (Table 8). The margin is modest on Prism with V4-Flash (26.80 ± 0.79 against 26.43 ± 0.28), where ZetaEvolve also ran in 1.03 hours against 3.49. These runs cover distilled-reasoning, API reasoning and coder models; they do not show that the gain holds for every model class.</p>
-<p><b>Evaluators.</b> Circle packing uses ThetaEvolve’s tolerant feasibility check (absolute tolerance 10<sup>−6</sup>, as in OpenEvolve), so its scores are not directly comparable with those under a strict check. The autocorrelation task uses ThetaEvolve’s corrected form of the constant <span class="m"><i>C</i><sub>3</sub></span>, not comparable with AlphaEvolve’s values. On Prism, the published score is 1/mean(KVPR of successful instances) plus the success rate. ZetaEvolve’s best program reaches 39.20 on the first term with a success rate of 0.02, and a stricter evaluator gives it, like every valid program, the same score. Of 2,991 retained programs, 164 (5.48%) score above 30, all with success rates between 0.02 and 0.04: the search found this quality–coverage trade-off of the metric many times, not once by luck.</p>
+<p>AdaEvolve may make auxiliary calls beyond its 100 accepted generations. In the controlled comparison of Section 7, ZetaEvolve and Zeta<sup>−</sup>+PUCT use 30,720 rollouts, while ThetaEvolve used 33,280 (65 × 512) for its reported result.</p>
+<p><b>Matched backbones.</b> With both systems using the same model and 100 iterations, ZetaEvolve has a higher mean score than AdaEvolve on five mathematical tasks with DeepSeek-V3 (Table 7). On circle packing, their scores are 2.6282 ± 0.0026 and 2.6191 ± 0.0004, respectively. ZetaEvolve also has a higher mean on EPLB and Prism with both DeepSeek-V4-Flash and Qwen3-Coder-Next (Table 8). The margin is modest on Prism with V4-Flash (26.80 ± 0.79 against 26.43 ± 0.28), where ZetaEvolve also ran in 1.03 hours against 3.49. These results cover the distilled-reasoning, API reasoning and coder models tested. Whether the gain extends to other model classes remains open.</p>
+<p><b>Evaluators.</b> Circle packing uses ThetaEvolve’s tolerant feasibility check (absolute tolerance 10<sup>−6</sup>, as in OpenEvolve), so its scores are not directly comparable with those under a strict check. The autocorrelation task uses ThetaEvolve’s corrected form of the constant <span class="m"><i>C</i><sub>3</sub></span>, not comparable with AlphaEvolve’s values. On Prism, the published score is 1/mean(KVPR of successful instances) plus the success rate. ZetaEvolve’s best program reaches 39.20 on the first term with a success rate of 0.02. Under a stricter evaluator, it receives the same score as every other valid program. Of 2,991 retained programs, 164 (5.48%) score above 30, all with success rates between 0.02 and 0.04. The search repeatedly found programs that scored well under this metric despite succeeding on few instances.</p>
 <p><b>Limits.</b> ZetaEvolve primarily improves node selection. We also retain the top-scoring children from each expansion and include recent ancestors in the rewrite prompt, as described in <a href="#potential">Section 11</a>. We use a frozen model without online reinforcement learning. Better prompts, mutation operators, evaluators and model adaptation remain complementary directions. A node’s remaining potential is unobserved, so we estimate it from hand-designed statistics. Other model classes, ways of representing search history and longer-context models remain to be tested.</p>
 
 <h2>References</h2>

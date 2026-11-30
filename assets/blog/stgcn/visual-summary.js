@@ -659,7 +659,7 @@ Object.assign(KIT, (() => {
     el.ttag = txt(p4, "time conv", {x: 583, y: 203, "font-size": 10.5, fill: rgb(P.AMB), "text-anchor": "middle"});
     el.l4 = lines(p4, 583, 238, ["convolution in both", "directions, no recurrence"], {fill: rgb(P.RED)});
     el.l4b = txt(p4, "→ Figs 3 and 4", {x: 583, y: 272, "font-size": 10.5, fill: P.MID, "text-anchor": "middle"});
-    note(el.l4[0], "Both directions", "STGCN applies a graph convolution across the sensors and a gated convolution along time, both in parallel, and uses no recurrent unit. Fig. 3 shows the graph side, Fig. 4 the time side.", "Sections 3.2 and 3.3 of the paper");
+    note(el.l4[0], "Both directions", "STGCN applies a graph convolution across sensors and a gated convolution over time. Each layer computes its outputs in parallel without a recurrent unit. Fig. 3 shows the spatial layer and Fig. 4 the temporal layer.", "Sections 3.2 and 3.3 of the paper");
   }
 
   function draw(t) {
@@ -866,7 +866,7 @@ Object.assign(KIT, (() => {
     el.res = mk(root, "path", {d: `M${cx(11) + CW + 2} ${YI + CH - 3}H${cx(11) + CW + 34}V${YO + CH - 3}H${cx(11) + CW + 8}`, fill: "none", stroke: P.SOFT, "stroke-width": 1.4, pathLength: 1});
     el.resH = mk(root, "path", {d: `M${cx(11) + CW + 2} ${YO + CH - 3}l7 -3.6v7.2z`, fill: P.SOFT});
     el.resL = txt(root, "residual", {x: cx(11) + CW + 40, y: (YI + YO) / 2 + 16, "font-size": 10.5, fill: P.MID});
-    note(el.resL, "Residual", "A residual connection adds the layer's input to its output, so stacked temporal layers learn corrections. The paper uses residual connections among stacked temporal layers.", "Section 3.3 of the paper");
+    note(el.resL, "Residual", "We use residual connections in the stacked temporal layers. Adding a layer's input to its output lets the layer learn a correction.", "Section 3.3 of the paper");
     el.nn = rich(root, [["× "], ["n", it], [" nodes"]], {x: cx(0) + 24, y: YI - 24, "font-size": 12.5, fill: rgb(P.BLUE), "font-weight": 700});
     note(el.nn, "× n nodes", "The same kernel Γ is applied to every node's sequence, written Γ *τ Y with Y ∈ R^(M×n×Ci). Only the row of one sensor is drawn; the rows behind stand for the other n − 1.", "Section 3.3 of the paper");
     el.par = txt(root, "parallel over nodes and over time", {x: cx(2), y: YO + CH + 44, "font-size": 12.5, fill: rgb(P.RED)});
@@ -1120,9 +1120,9 @@ Object.assign(KIT, (() => {
     note(el.groups[0].head, "PeMSD7(M)", "228 stations of Caltrans PeMS, District 7 of California, weekdays of May and June 2012. Times are for the whole training run on an Intel Xeon E5-2620 v4 CPU with an NVIDIA GTX 1080 GPU.", "Sections 4.1, 4.3 and Table 3 of the paper");
     note(el.groups[1].head, "PeMSD7(L)", "1,026 stations of the same district. GCGRU had to use half the batch size because its GPU memory use exceeded one card (marked *); STGCN only doubled the channels in the middle of its blocks.", "Section 4.4 and Table 3 of the paper");
     el.x14 = txt(root, "14× faster", {x: 330, y: 51, "font-size": 12.5, "font-weight": 700, fill: rgb(P.RED)});
-    note(el.x14, "14 times", "The paper's words: STGCN consumes 272 seconds and GCGRU 3,824 seconds on PeMSD7(M), a 14 times acceleration it credits to temporal convolution, which trains fully in parallel instead of step by step.", "Section 4.4 of the paper");
+    note(el.x14, "14 times", "On PeMSD7(M), STGCN took 272 seconds to train and GCGRU took 3,824 seconds. We attributed the 14-fold speedup to temporal convolution, which processes time positions in parallel.", "Section 4.4 of the paper");
     el.p20 = txt(root, "1st-order about 20% faster than Chebyshev", {x: 330, y: 149, "font-size": 12.5, fill: rgb(P.RED)});
-    note(el.p20, "About 20%", "STGCN(1st) trains in 1,554.37 s against 1,926.81 s for STGCN(Cheb) on the larger graph; the paper says it speeds up around 20% with a satisfactory performance.", "Table 3 and Section 4.4 of the paper");
+    note(el.p20, "About 20%", "On the larger graph, STGCN(1st) trained in 1,554.37 s and STGCN(Cheb) in 1,926.81 s. The first-order variant cut training time by about 20% while maintaining satisfactory forecasting performance.", "Table 3 and Section 4.4 of the paper");
     el.par = mk(root, "g");
     mk(el.par, "rect", {x: 20, y: 214, width: 640, height: 52, rx: 7, fill: rgb(P.RED_T), "fill-opacity": 0.6});
     el.pn = rich(el.par, [["4.54 × 10", {}], ["5", {"font-size": 9.5, dy: -6}], [" parameters in STGCN", {dy: 6}]], {x: 34, y: 237, "font-size": 14, "font-weight": 700, fill: rgb(P.RED)});

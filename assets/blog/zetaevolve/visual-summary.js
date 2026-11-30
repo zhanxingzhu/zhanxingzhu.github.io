@@ -578,14 +578,14 @@ Object.assign(KIT, (() => {
     el.rep1 = txt(root, "then repeat: 60 steps,", {x: 520, y: 252, "text-anchor": "middle", "font-size": 12, fill: P.INK});
     el.rep2 = txt(root, "32 parents × 16 children each", {x: 520, y: 268, "text-anchor": "middle", "font-size": 12, fill: P.INK});
 
-    AF.note(el.R.g, "Seed program", "The search starts from one initial program, the root of the tree. Every other node is a rewrite of its parent.", "invented scores");
+    AF.note(el.R.g, "Seed program", "The tree starts with a single program at its root. Every other node is a rewrite of its parent.", "invented scores");
     AF.note(el.A.g, "Score", "The sum of the radii of 26 circles packed in a unit square without overlap; higher is better. The best run in the paper reaches 2.6359834.", "Table 3 of the paper; the scores drawn here are invented");
-    AF.note(el.dots, "Lineage", "Several generations between Y and D are not drawn. Fig. 2 comes back to them.");
+    AF.note(el.dots, "Lineage", "The dotted edge skips several generations between Y and D. Fig. 2 shows that part of the lineage.");
     AF.note(el.llm, "Frozen language model", "In the main runs, DeepSeek-R1-0528-Qwen3-8B, called Distill-Qwen3-8B in the paper. Its weights do not change during the search.", "Appendix A.2");
     AF.note(el.ev, "Evaluator", "Runs a new program and scores the packing it returns. As in ThetaEvolve, overlaps are checked with a tolerance of 0.000001.", "Appendix D.1");
     AF.note(el.cards[0].g, "New programs", "Each selected parent gets 16 new programs per step in the paper; with 32 parents that makes 512 programs per step.", "Appendix A.2");
-    AF.note(el.drop, "Dropped", "Only the best children of each parent are kept: two per parent and step in the paper, one here. The others leave the search.", "Appendix A.1");
-    AF.note(el.q2, "Hidden potential", "Whether rewriting a node still pays off depends on how far its program is from the best possible one, which cannot be seen. Sections 3 to 5 estimate it from the node's history.");
+    AF.note(el.drop, "Dropped", "At each step, we keep the two best children of each parent in the paper and one in this example. We discard the rest.", "Appendix A.1");
+    AF.note(el.q2, "Hidden potential", "The search cannot observe how far the program is from the best possible one. Sections 3 to 5 show how we use the node's history to estimate how much it can still improve.");
     AF.note(el.rep2, "Budget", "60 steps of 32 × 16 = 512 programs: 30,720 programs generated and evaluated in one run, on two H100 GPUs.", "Table 9 of the paper");
   }
 
@@ -691,7 +691,7 @@ Object.assign(KIT, (() => {
 
     AF.note(el.aLab, "Counted by n", "Each rewrite of A that brought no child better than A adds one to its count n. After the first, each one lowers A's potential value (Fig. 5).", "invented history");
     AF.note(el.bLab, "Recent gain", "C beat its parent B by 0.006. This is B's largest child improvement, Δmax, and it earns B a bonus in Fig. 5.", "invented history");
-    AF.note(el.dLab, "Counted by c", "Generations along D's line of descent that set no new best on that path: six here. The first is forgiven, so c = 5.", "invented history");
+    AF.note(el.dLab, "Counted by c", "D's lineage has gone six generations without a new best score. We leave the first stagnant generation unpenalised, so c = 5.", "invented history");
     AF.note(el.cLab, "New node", "C has not been rewritten yet, so it carries no penalty: its potential value is its score.");
     AF.note(el.b1.head, "MAP-Elites sampling", "Keeps archives of elite and of diverse programs and samples parents from them in fixed shares, as ThetaEvolve and OpenEvolve do. The draw shown is one of many possible.");
     AF.note(el.b2.head, "PUCT", "Predictor Upper Confidence bound applied to Trees, from AlphaGo [2]. Adapted to program search [3], its prior is the node's own score and its value comes from the scores of its children.");
@@ -974,7 +974,7 @@ Object.assign(KIT, (() => {
     el.sum1 = txt(root, "by potential value: B and C are rewritten next", {x: 26, y: 290, "font-size": 12, "font-weight": 700, fill: rgb(P.GRN)});
 
     AF.note(el.eq, "Potential value, Eq. 6", "r(u): score of the node's program. n and c: counts of stalled rewrites and stalled generations. Δmax: the largest improvement of a child over the node. ρ, β, k: settings. N: the step.", "Eq. 6 of the paper");
-    AF.note(el.hn, "n", "Rewrites of the node that produced no strictly better child, minus one: the first is forgiven. It returns to 0 when a better child appears.", "Appendix A.1");
+    AF.note(el.hn, "n", "We leave the first failed rewrite unpenalised. Each consecutive rewrite after that adds one to n if it produces no strictly better child. A better child resets the count to 0.", "Appendix A.1");
     AF.note(el.hc, "c", "Generations along the node's lineage without a new best score on that path, minus one.", "Appendix A.1");
     AF.note(el.hd, "Δmax", "The largest improvement of a direct child over the node, and 0 if no child has beaten it.", "Appendix A.1");
     AF.note(el.set, "D", "D = log(e + kN) grows slowly with the step N, so that the same count weighs a little less later in the search.", "Sec. 4.2 of the paper");
@@ -1139,7 +1139,7 @@ Object.assign(KIT, (() => {
     KIT.hot(root, X(937), Y(6), X(1132) - X(937), Y(23) - Y(6), "Third autocorrelation inequality", "Find a step function that proves a better upper bound on the constant C3; the bound is the objective, so lower is better. The plot shows its reciprocal. Best runs: 1.4731, 1.5154, 1.5084.", "Table 3 and Appendix D.1 of the paper");
     KIT.hot(root, X(611), Y(273), X(648) - X(611), Y(290) - Y(273), "Step", "One step selects 32 parents and writes 16 children for each: 512 programs per step, 60 steps in all.", "Appendix A.2 of the paper");
     AF.note(el.bands[0].parts[2], "Zeta−+PUCT", "ZetaEvolve with Eq. 6 replaced by vanilla PUCT; prompts, retention, sibling blocking and budget are unchanged. In the paper's plot it is the blue line; ThetaEvolve is orange and ZetaEvolve green.", "Table 3 and Appendix F.5 of the paper");
-    AF.note(el.bands[0].parts[3], "ThetaEvolve, reported", "ThetaEvolve's table values come from its own paper, with 65 × 512 rollouts and no reported spread. Its curves in this plot are the paper's re-run under ZetaEvolve's configuration.", "Table 3 of the paper");
+    AF.note(el.bands[0].parts[3], "ThetaEvolve, reported", "ThetaEvolve's table values come from its own paper, with 65 × 512 rollouts and no reported spread. We obtained the curves by rerunning ThetaEvolve under the same configuration as ZetaEvolve.", "Table 3 of the paper");
     AF.note(el.bands[2].parts[0], "Combined score", "The plot shows the combined score, the reciprocal of this objective, so that higher is better in every panel. The table values below are the objective itself.", "caption of Fig. 3 in the paper");
     AF.note(el.bands[0].parts[1], "Spread", "ZetaEvolve on circle packing: 2.6359832 ± .000, best run 2.6359834. Zeta−+PUCT: 2.6317538 ± .004, best 2.6359831.", "Table 3 of the paper");
   }
