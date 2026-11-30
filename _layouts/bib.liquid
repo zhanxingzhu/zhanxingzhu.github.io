@@ -2,7 +2,7 @@
 ---
 <div class="row">
   {% if site.enable_publication_thumbnails %}
-    {% assign cover_figures = 'training-signals,fig-graph' | split: ',' %}
+    {% assign cover_figures = 'training-signals,fig-graph,fig-loop' | split: ',' %}
     {% assign has_blog_cover = false %}
     {% if entry.blog and cover_figures contains entry.blog_figure %}{% assign has_blog_cover = true %}{% endif %}
     <div class="col col-sm-2 abbr{% if has_blog_cover %} abbr-with-cover{% endif %}">
@@ -32,6 +32,11 @@
         <a class="training-cover" data-training-cover href="{{ entry.blog | relative_url }}#{{ entry.blog_figure }}"
            aria-label="View the STGCN animation showing how a sensor network becomes a graph time series">
           {% include blog/stgcn-graph.svg %}
+        </a>
+      {% elsif has_blog_cover and entry.blog_figure == 'fig-loop' %}
+        <a class="training-cover" data-training-cover href="{{ entry.blog | relative_url }}#{{ entry.blog_figure }}"
+           aria-label="Watch ZetaEvolve select a parent program and add its best rewrite to the search tree">
+          {% include blog/zetaevolve-tree.svg %}
         </a>
       {% elsif has_blog_cover %}
         <a class="training-cover" data-training-cover href="{{ entry.blog | relative_url }}#{{ entry.blog_figure }}"

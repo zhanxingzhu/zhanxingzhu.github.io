@@ -5,4 +5,4 @@ inline: true
 related_posts: false
 ---
 
-One paper accepted at **NeurIPS 2026**! [ZetaEvolve: Learning to Search through History-Conditioned Potential Value](https://openreview.net/forum?id=iIaNX5zzat) explores self-evolving agents and recursive self-improvement.
+One paper accepted at **NeurIPS 2026**! [ZetaEvolve: History-Conditioned Potential Value for Self-Evolving Search](https://neurips.cc/virtual/2026/poster/150403) explores self-evolving agents and recursive self-improvement.

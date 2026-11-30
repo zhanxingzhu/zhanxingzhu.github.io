@@ -250,6 +250,8 @@ jekyll-minifier:
     - assets/blog/sparse-boolean/rl-sft-summary.css
     - assets/blog/stgcn/visual-summary.css
     - assets/blog/stgcn/visual-summary.js
+    - assets/blog/zetaevolve/visual-summary.css
+    - assets/blog/zetaevolve/visual-summary.js
   uglifier_args:
     harmony: true
 

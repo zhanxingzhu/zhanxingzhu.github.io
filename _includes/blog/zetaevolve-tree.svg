@@ -1,0 +1,24 @@
+<svg class="zetaevolve-tree" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 100" aria-hidden="true" focusable="false">
+  <g fill="none" stroke="#98a2ae" stroke-width="2" stroke-linecap="round">
+    <path d="M72 13L39 33 M72 13L118 33 M39 33L17 57 M39 33L60 57"/>
+    <path d="M118 33V83" stroke-dasharray="2 4"/>
+    <path class="zeta-child-edge" d="M60 57V83" stroke="#347656"/>
+  </g>
+  <g fill="#e5e7ec" stroke="#a6b0ba" stroke-width="1">
+    <rect x="56" y="4" width="32" height="17" rx="5"/>
+    <rect x="25" y="27" width="28" height="12" rx="4"/>
+    <rect x="104" y="27" width="28" height="12" rx="4"/>
+    <rect x="4" y="49" width="26" height="16" rx="5"/>
+    <rect x="47" y="49" width="26" height="16" rx="5"/>
+    <rect x="105" y="75" width="26" height="16" rx="5"/>
+  </g>
+  <rect class="zeta-selected" x="44" y="46" width="32" height="22" rx="7" fill="none" stroke="#347656" stroke-width="2"/>
+  <g fill="#29323c" font-family="system-ui, sans-serif" font-size="12" font-weight="600" text-anchor="middle">
+    <text x="72" y="16" font-size="10">seed</text>
+    <text x="17" y="61">A</text><text x="60" y="61">B</text><text x="118" y="87">D</text>
+    <g class="zeta-kept-child">
+      <rect x="47" y="75" width="26" height="16" rx="5" fill="#deeee4" stroke="#347656" stroke-width="1.5"/>
+      <text x="60" y="87" fill="#285d40">C</text>
+    </g>
+  </g>
+</svg>

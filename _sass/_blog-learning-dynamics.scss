@@ -290,7 +290,8 @@
   [data-reveal-at="4"] { --reveal-delay: 2.9s; }
 }
 
-.stgcn-cover-graph {
+.stgcn-cover-graph,
+.zetaevolve-tree {
   display: block;
   width: 100%;
   height: auto;
@@ -301,6 +302,19 @@
     .stgcn-edges { animation: stgcn-connect 1.6s ease-out both; }
     .stgcn-frame-next { --frame-offset: 13px; animation: stgcn-forecast 1.3s 1.65s ease-out both; }
     .stgcn-frame-later { --frame-offset: 26px; animation: stgcn-forecast 1.3s 2.1s ease-out both; }
+    .zeta-selected { animation: zeta-reveal 0.45s 0.3s both; }
+    .zeta-kept-child { animation: zeta-keep 1s 1.15s ease-out both; }
+    .zeta-child-edge { animation: zeta-reveal 0.35s 1.85s both; }
+  }
+
+  @keyframes zeta-reveal {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes zeta-keep {
+    from { opacity: 0; transform: translate(28px, -10px); }
+    to { opacity: 1; transform: translate(0, 0); }
   }
 
   @keyframes stgcn-connect {
