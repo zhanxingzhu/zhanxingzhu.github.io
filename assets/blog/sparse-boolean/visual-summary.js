@@ -688,7 +688,7 @@ const KIT = (() => {
       return r;
     });
     el.rowHead = txt(R, "attention on each child", {x: 452, y: 70, "font-size": 10.5, fill: P.MID});
-    note(el.rowHead, "Theorem 4.1", "For parity under RL, attention on each child after s signed updates of size η is 1 / (2 + (d − 2) e^(−2ηs)), where d = 20 is the number of positions a step-1 token sees. A step of size of order ln(d/ε) lands within ε of the target in one update.", "Theorem 4.1, Theorem 3.1");
+    note(el.rowHead, "Theorem 4.1", "For parity under RL, attention on each child after s signed updates of size η is 1 / (2 + (d − 2) e^(−2ηs)), where d = 20 is the number of positions a step-1 token sees. A step size of order ln(d/ε) brings the attention within ε of the target in one update.", "Theorem 4.1, Theorem 3.1");
     el.steps = mk(root, "g");
     caps(el.steps, "WHERE EACH STEP STARTS", 452, 206, P.INK, "start");
     [[1, 20], ...later].forEach(([s, d], i) => {
@@ -765,7 +765,7 @@ const KIT = (() => {
     {x: 350, y: 10, title: "SFT with teacher forcing", hue: "grn", learned: (step, upd) => upd >= 1, verdict: "all steps after one update",
      why: ["App. B, Q4", "Every step trains on the correct previous step, so the separation condition holds for all steps at the first update, as for RL with process rewards."]},
     {x: 350, y: 166, title: "SFT on its own steps", hue: "grn", learned: (step, upd) => upd >= step, verdict: "one step per update",
-     why: ["Theorem 3.3", "A later step’s fixed label only matches a correct prefix once the earlier steps are right, so each update learns the next step. Theorem 3.3 allows T updates for T steps; here the last step is right from the start, so three are enough."]}
+     why: ["Theorem 3.3", "The fixed label for a later step assumes a correct prefix. Once the model produces that prefix, the next update can teach that step. Theorem 3.3 allows T updates for T steps; here the last step is right from the start, so three are enough."]}
   ];
   const ups = [0.9, 1.9, 4.6, 7.8];                        // when each column fills: before training, updates 1, 2, 3
   const ok = (p, s, u) => s === T || p.learned(s, u);      // the last step is on target from the start
@@ -852,7 +852,7 @@ const KIT = (() => {
     txt(el.all, "steps 1, 2 and 3:", {x: 603, y: 62, "text-anchor": "middle", "font-size": 12, "font-weight": 700, fill: rgb(P.AMB)});
     txt(el.all, "right sign at once", {x: 603, y: 78, "text-anchor": "middle", "font-size": 12, "font-weight": 700, fill: rgb(P.AMB)});
     note(el.all, "Steps 1, 2 and 3", "In every block of (b) the sign matches the target: white where (a) is white, black elsewhere. Step 4’s column is grey because the last token sees only the two tokens of step 3, both of them its children, so its gradient is zero from the start.", "Figure 5 and App. D of the paper");
-    KIT.hot(root, sx(0), sy(10), 52 * SC, 672 * SC, "Rows: positions a token can read", "The 20 inputs x1–x20, then the 15 tokens of the chain. In (a) each column has 0.5 on two rows, the token’s children, and 0 elsewhere.", "Figure 5 of the paper");
+    KIT.hot(root, sx(0), sy(10), 52 * SC, 672 * SC, "Rows: positions a token can read", "The rows list the 20 inputs x1–x20 followed by the 15 chain tokens. Each column in (a) puts 0.5 on each of the token’s two children and 0 elsewhere.", "Figure 5 of the paper");
     KIT.hot(root, sx(55), sy(690), 288 * SC, 70 * SC, "Columns: tokens being written", "The 15 tokens of the chain: 8 for step 1, 4 for step 2, 2 for step 3 and 1 for step 4. Here d = 20 and k = 16.", "App. D");
     KIT.hot(root, sx(790), sy(752), 288 * SC, 36 * SC, "Sign of the policy gradient", "White: +1, the update raises this attention score. Black: −1, it lowers it. Grey: 0, mostly where the causal and pretrained masks forbid attention.", "Figure 5b of the paper");
   }
@@ -899,7 +899,7 @@ const KIT = (() => {
     el.lensC = KIT.lens(root, svg, blocks[2], [570, 124, 88, 176]);
     el.lensLab = txt(root, "enlarged", {x: 614, y: 316, "text-anchor": "middle", "font-size": 10.5, fill: P.MID});
     KIT.hot(root, sx(0), sy(11), 55 * SC, 857 * SC, "Rows: positions a token can read", "The 20 inputs x1–x20, then the 15 tokens of the chain, as in Fig. 6.", "Figure 6 of the paper");
-    KIT.hot(root, sx(57), sy(940), 368 * SC, 49 * SC, "s counts updates", "s = 0 is the gradient at initialisation, which makes the first update; s = 1 is computed after it, and so on.", "Figure 6 of the paper");
+    KIT.hot(root, sx(57), sy(940), 368 * SC, 49 * SC, "s counts updates", "At s = 0, the model is at initialisation. This gradient determines the first update. At s = 1, the plot shows the gradient after that update.", "Figure 6 of the paper");
     KIT.hot(root, sx(577), sy(940), 368 * SC, 49 * SC, "Sign of the negative SFT gradient", "White: +1, the update raises this attention score. Black: −1, it lowers it. Grey: 0. At each s only one step’s block is not grey.", "Figure 6 of the paper");
   }
 
@@ -955,7 +955,7 @@ const KIT = (() => {
     [[0, "x1"], [3, "x4"], [5, "x6"], [19, "x20"]].forEach(([p, s]) =>
       txt(root, s, {x: X(p), y: 258, "text-anchor": "middle", "font-size": 11, "font-weight": kid(p) ? 700 : 400, fill: kid(p) ? rgb(P.BLUE) : P.MID}));
     el.kidLab = txt(root, "children", {x: (X(3) + X(5)) / 2, y: 274, "text-anchor": "middle", "font-size": 10.5, fill: rgb(P.BLUE)});
-    note(el.kidLab, "The two children", "The two inputs this token must read, here put at x4 and x6. The other 18 inputs are irrelevant to it.", "invented placement");
+    note(el.kidLab, "The two children", "This token must read two inputs. We placed them at x4 and x6 in the figure. The other 18 inputs are irrelevant to this token.", "invented placement");
     // what the bars mean, one title per stage
     const T1 = (s, a) => { const e = rich(root, s, {x: 40, y: 38, "font-size": 12.5, "font-weight": 700, fill: P.INK}); if (a) note(e, ...a); return e; };
     el.titles = [
