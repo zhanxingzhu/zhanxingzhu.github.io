@@ -292,7 +292,7 @@
 
 .stgcn-cover-graph,
 .zetaevolve-tree,
-.aitchison-weights {
+.aitchison-simplex {
   display: block;
   width: 100%;
   height: auto;
@@ -306,16 +306,21 @@
     .zeta-selected { animation: zeta-reveal 0.45s 0.3s both; }
     .zeta-kept-child { animation: zeta-keep 1s 1.15s ease-out both; }
     .zeta-child-edge { animation: zeta-reveal 0.35s 1.85s both; }
-    .aitchison-shrink { animation: aitchison-shrink 1.7s 0.6s ease-in-out both; }
-    .aitchison-long-context { animation: aitchison-caption 0.4s 1.95s both; }
+    .aitchison-simplex {
+      .simplex-row { animation: simplex-reveal 0.3s 0.3s both; }
+      .simplex-row + .simplex-row { animation-delay: 0.55s; }
+      .simplex-kl { animation: simplex-trace 0.8s 0.85s ease-in-out both; }
+      .simplex-distance { animation: simplex-trace 0.75s 1.75s ease-in-out both; }
+      .simplex-distance + .simplex-distance { animation-delay: 2.45s; }
+    }
   }
 
-  @keyframes aitchison-shrink {
-    from { transform: scaleY(4); fill: #a9adb6; }
-    to { transform: scaleY(1); fill: #b63629; }
+  @keyframes simplex-trace {
+    from { stroke-dashoffset: 1; }
+    to { stroke-dashoffset: 0; }
   }
 
-  @keyframes aitchison-caption {
+  @keyframes simplex-reveal {
     from { opacity: 0; }
     to { opacity: 1; }
   }
