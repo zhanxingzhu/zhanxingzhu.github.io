@@ -4,5 +4,7 @@ layout: default
 <div class="visual-summary">
   {{ content }}
 </div>
-{% comment %}Each visual summary can bring its own figure script; the first post's script is the default.{% endcomment %}
+{% if page.summary_runtime %}
+  <script defer src="{{ '/assets/blog/visual-summary-runtime.js' | relative_url | bust_file_cache }}"></script>
+{% endif %}
 <script defer src="{{ page.summary_js | default: '/assets/blog/sparse-boolean/visual-summary.js' | relative_url | bust_file_cache }}"></script>

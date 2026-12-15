@@ -252,6 +252,9 @@ jekyll-minifier:
     - assets/blog/stgcn/visual-summary.js
     - assets/blog/zetaevolve/visual-summary.css
     - assets/blog/zetaevolve/visual-summary.js
+    - assets/blog/visual-summary-runtime.js
+    - assets/blog/aitchison/visual-summary.css
+    - assets/blog/aitchison/visual-summary.js
   uglifier_args:
     harmony: true
 
