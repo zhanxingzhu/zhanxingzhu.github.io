@@ -211,6 +211,15 @@ blockquote {
   }
 }
 
+// Venue and year following each paper link on the homepage.
+#research-interests + ul a + strong {
+  color: #696969;
+
+  html[data-theme="dark"] & {
+    color: #aaa;
+  }
+}
+
 .research-metrics {
   display: flex;
   flex-wrap: wrap;
