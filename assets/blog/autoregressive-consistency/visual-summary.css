@@ -1,0 +1,124 @@
+@import url("../sparse-boolean/rl-sft-summary.css");
+
+.visual-summary { position: relative; }
+.visual-summary .anim-stage svg.turns { cursor: grab; user-select: none; }
+.visual-summary.turning .anim-stage svg.turns,
+.visual-summary.turning .anim-stage svg.turns * { cursor: grabbing; }
+.visual-summary main [id] { scroll-margin-top: 4.75rem; }
+.visual-summary .jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6em 1.1em;
+  margin-block: 1rem 1.3rem;
+  font-size: calc(.79 * var(--unit));
+  line-height: 1.4;
+}
+.visual-summary .jump a { border-bottom: 1px solid var(--accent-wash); }
+
+/* Native MathML and the expandable training objective. */
+.visual-summary .math-body { --eq-bg: #f6f8fa; --eq-rule: #c4d6e9; }
+.visual-summary.night .math-body { --eq-bg: #1b1f24; --eq-rule: #325e88; }
+.visual-summary .math-body h3 {
+  font: 700 calc(1.06 * var(--unit))/1.4 var(--sans);
+  color: var(--text-primary);
+  margin: 1.9em 0 .65em;
+}
+.visual-summary .math-body p { font-size: .95em; }
+.visual-summary math {
+  font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", "STIXGeneral", "Times New Roman", math, serif;
+  color: var(--text-primary);
+  font-size: 1.07em;
+}
+.visual-summary .math-inline { white-space: nowrap; }
+.visual-summary math[display="block"] { display: block math; margin: 0; inline-size: 100%; }
+.visual-summary .equation {
+  background: var(--eq-bg);
+  font-size: clamp(16px, 3.6vw, 22px);
+  border-inline-start: 2px solid var(--eq-rule);
+  overflow-x: auto;
+  padding: 1.05rem .3rem;
+  line-height: 1.35;
+  margin: 1rem 0 1.2rem;
+}
+.visual-summary .equation + .equation { margin-top: -1.2rem; padding-top: .4rem; }
+.visual-summary .derivation { border-block: 1px solid #a5aab766; margin-block: 1.5em; }
+.visual-summary .derivation summary {
+  display: list-item;
+  cursor: pointer;
+  font-weight: 700;
+  line-height: 1.35;
+  font-size: .94em;
+  padding: .82em 0;
+  color: var(--text-primary);
+}
+.visual-summary .derivation summary::marker,
+.visual-summary .derivation[open] summary { color: var(--accent); }
+.visual-summary .derivation summary span {
+  display: inline-block;
+  font-size: .85em;
+  font-weight: 400;
+  color: var(--text-secondary);
+  padding-left: .5em;
+}
+.visual-summary .derivation h3:first-child { margin-top: .7em; }
+
+/* Figure 10 confidence control. */
+.visual-summary .experiment {
+  display: grid;
+  grid-template-columns: auto minmax(3rem, 1fr) 4.1em;
+  gap: .15rem .7rem;
+  align-items: center;
+  max-width: var(--col);
+  margin: 0 auto 1.1em;
+  padding: .78em 0;
+  border-block: 1px solid #a5aab766;
+  font-size: .8em;
+}
+.visual-summary .experiment label { margin: 0; font-weight: 700; color: var(--text-primary); }
+.visual-summary .experiment input { cursor: pointer; accent-color: var(--blue); width: 100%; margin: 0; min-height: 1.5rem; }
+.visual-summary .experiment output { font-variant-numeric: tabular-nums; color: var(--blue); font-weight: 700; text-align: right; }
+.visual-summary.night .experiment output { color: #9acbff; }
+.visual-summary .experiment small { grid-column: 1/-1; font-size: .92em; line-height: 1.4; color: var(--text-secondary); }
+.visual-summary .zoom-row { display: none; }
+
+/* Place the controls above the post when the margins are too small. */
+@media (max-width: 1250px) {
+  .visual-summary .speed, .visual-summary .theme { position: absolute; top: 12px; bottom: auto; height: 32px; }
+  .visual-summary .theme { right: var(--gutter); }
+  .visual-summary .speed { right: calc(var(--gutter) + 80px); }
+  .visual-summary .speed-opts button { padding-inline: 5px; }
+  .visual-summary .date { margin-top: calc(3.6 * var(--unit)); }
+}
+@media (max-width: 700px) {
+  .visual-summary .zoom-row { display: flex; align-items: center; margin: .15rem 0 .45rem; gap: .8rem; }
+  .visual-summary .zoom-row button {
+    font: inherit;
+    color: var(--text-secondary);
+    padding: .38rem 0;
+    background: none;
+    border: 0;
+    font-size: .74em;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+  .visual-summary .zoom-row small { font-size: .7em; color: var(--text-secondary); }
+  .visual-summary .anim-stage.enlarged { overflow-x: auto; overscroll-behavior-x: contain; }
+  .visual-summary .anim-stage.enlarged svg { width: 710px; max-width: none; max-height: none; }
+  .visual-summary .anim-bar { margin-top: .4rem; gap: .28rem; }
+  .visual-summary .anim-step { gap: .24rem; padding: .27rem .42rem .27rem .24rem; }
+}
+@media (max-width: 570px) {
+  .visual-summary .equation { font-size: clamp(14px, 4.25vw, 18px); padding-inline: .1rem; }
+  .visual-summary .derivation summary span { display: block; padding: .2rem 0 0 1.15rem; }
+  .visual-summary .experiment { grid-template-columns: 1fr 4.1em; }
+  .visual-summary .experiment input { grid-row: 2; grid-column: 1/-1; }
+  .visual-summary .experiment output { grid-column: 2; grid-row: 1; }
+  .visual-summary .math-body p { font-size: 1em; }
+  .visual-summary .math-body math:not([display]) { font-size: 1.02em; }
+}
+@media (max-width: 380px) {
+  .visual-summary { --gutter: 16px; }
+  .visual-summary .speed-opts button { padding-inline: 3px; }
+  .visual-summary .speed { right: 90px; }
+}
