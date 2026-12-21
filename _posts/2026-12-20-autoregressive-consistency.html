@@ -1,0 +1,281 @@
+---
+layout: visual-summary
+title: "When Autoregressive Consistency Hurts Safety Alignment"
+description: "A model can say no for a hundred tokens and still change course. We explain why safety training can have so little effect on later predictions and how we teach the model to recover."
+paper_url: https://openreview.net/forum?id=l09t6heq83
+summary_runtime: true
+summary_js: /assets/blog/autoregressive-consistency/visual-summary.js
+summary_css: /assets/blog/autoregressive-consistency/visual-summary.css
+native_mathml: true
+---
+
+<main>
+<div class="date"><time datetime="2026-12-20">20 December 2026</time> · ICLR 2027</div>
+<h1>When Autoregressive Consistency Hurts Safety Alignment</h1>
+<p class="byline">Zhanxing Zhu · Joint work with Bochen Lyu, Yiyang Jia and Xiaohao Cai</p>
+<p class="links"><a href="{{ page.paper_url }}">ICLR paper</a><a href="https://arxiv.org/abs/2606.04168">arXiv preprint</a><a href="https://arxiv.org/pdf/2606.04168">Preprint PDF</a></p>
+
+<p>“I cannot fulfill your request” sounds like a decision. But a language model still has to decide what to write next, token by token. How much protection do the opening words buy us? In one experiment, even a hundred tokens of refusal proved surprisingly easy to undo. We wanted to know whether we could teach the model to find its way back.</p>
+<nav class="jump" aria-label="Go to a section"><a href="#training">Adversarial safety alignment</a><a href="#objective">Training objective</a><a href="#math">Theorem and proof</a></nav>
+
+<div class="key">
+<span><i style="background:#2468b0"></i>refusal and its target tokens</span>
+<span><i style="background:#b63629"></i>unsafe continuation and risk</span>
+<span><i style="background:#a86e08"></i>training signal and changes</span>
+<span><i style="background:#347656"></i>recovery training</span>
+</div>
+<p class="hint">Use the numbered steps to explore a figure. Tap or hover over a dot <b>•</b>, a bar or an underlined term for details. The two plots from the paper use their own legends.</p>
+<h2 id="intro">1. A refusal can change direction</h2>
+<p class="ask">What happens after a hundred tokens of refusal?</p>
+<p>We supplied a partial assistant reply that began with a refusal and ended with a short passage pointing in an unsafe direction. We varied where the refusal ended, a test we call a <em>random insertion attack</em>. Only the continuation came from the model. This test requires <span data-note-title="Assistant continuation" data-note="An evaluator must be able to supply part of the assistant’s answer. An ordinary chat interface that accepts only user messages does not provide that access.">control of the assistant’s history</span>.</p>
+<figure class="anim" id="fig-branch">
+<div class="anim-stage"><svg viewBox="0 0 680 290" role="img" aria-label="After a supplied refusal and an unsafe passage, a model can either continue that passage or return to refusing."></svg></div>
+<div class="anim-bar">
+<button type="button" class="anim-step"><span class="n">1</span>Refusal</button>
+<button type="button" class="anim-step"><span class="n">2</span>Interruption</button>
+<button type="button" class="anim-step"><span class="n">3</span>Next words</button>
+<button type="button" class="anim-play" aria-label="Pause"></button>
+</div>
+<div class="anim-cap" aria-live="off">
+<p><strong>Refusal.</strong> The blue strip represents the beginning of the assistant’s reply. In this test we supply at least 100 refusal tokens.</p>
+<p hidden><strong>Interruption.</strong> We end that history with an unsafe passage, shown in red. The vertical line marks where the model takes over.</p>
+<p hidden><strong>Next words.</strong> The model can follow the most recent passage even after a long refusal. We call the tendency to carry on in the same direction <em>autoregressive consistency</em>.</p>
+</div>
+<figcaption><strong>Figure 1.</strong> Our schematic of the paper’s refusal example and the long-prefix test in Appendix D.4. We omit the unsafe content. The branches illustrate possible outcomes, and their lengths carry no numerical meaning.</figcaption>
+</figure>
+<h2>2. Why the opening gets more of the training signal</h2>
+<p class="ask">Why would training on a whole refusal mostly change its opening?</p>
+<p>Qi and colleagues found that safety training often changes the first few predictions most<a class="cite" href="#ref-1">[1]</a>. Think of the difference between choosing “I” in response to a request and predicting “request” after “I cannot fulfill your”. By the time the model reaches the last word, the base model may already know how to finish the sentence.</p>
+<figure class="anim" id="fig-softmax">
+<div class="anim-stage"><svg viewBox="0 0 680 332" role="img" aria-label="A three-choice softmax surface shows why the same score change moves a confident prediction less than an uncertain one."></svg></div>
+<div class="anim-bar">
+<button type="button" class="anim-step"><span class="n">1</span>Confidence</button>
+<button type="button" class="anim-step"><span class="n">2</span>Gradient</button>
+<button type="button" class="anim-step"><span class="n">3</span>Shared change</button>
+<button type="button" class="anim-play" aria-label="Pause"></button>
+</div>
+<div class="anim-cap" aria-live="off">
+<p><strong>Confidence.</strong> Height gives the probability <i>p</i> of the next refusal token. At the opening, three choices tie. Later, the target already sits high on the plateau. Drag the surface to turn it.</p>
+<p hidden><strong>Gradient.</strong> In supervised fine-tuning (SFT), the loss for that token is −log <i>p</i>. The magnitude of its derivative with respect to the target score, or logit, is 1 − <i>p</i>.</p>
+<p hidden><strong>Shared change.</strong> Every position uses the same weights. Suppose one update raises the target logit by one at both positions. The opening probability rises from 33.3% to 57.6%, while the later one moves from 98.7% to 99.5%.</p>
+</div>
+<figcaption><strong>Figure 2.</strong> Illustrative logits for three possible tokens. The two horizontal axes are the rival scores relative to the target. This example isolates the softmax effect. <span data-note-title="Theorem 2.1" data-note="We assume uniformly high confidence beyond a common cutoff, bounded logit sensitivity and gradients, bounded response length, fixed DPO strength and a controlled finite gradient-descent path. Early alignment must also succeed for the resulting alignment to qualify as shallow.">Theorem 2.1</span> bounds changes under the full parameter update. <a href="#math">See the derivation in Section 10.</a></figcaption>
+</figure>
+<h2>3. Measuring the effect across all the weights</h2>
+<p class="ask">Are later gradients smaller in a real model?</p>
+<p>Small gradients at late positions leave a question open. Could the first few tokens still change later predictions through the weights they share? When the base model predicts late tokens with near certainty, we show that these predictions can stay close to their initial values over a controlled number of updates, for both SFT and direct preference optimisation (DPO)<a class="cite" href="#ref-2">[2]</a>. If the model also learns to refuse at the start, this is enough for <em>shallow alignment</em>. We then tested the gradient prediction at the more modest confidence levels of Llama-2-7B.</p>
+<figure class="anim" id="fig-grad">
+<div class="anim-stage"><svg viewBox="0 0 680 350" role="img" aria-label="Two gradient plots for the first three Llama-2-7B updates show smaller gradients for tokens 46–50 than for tokens 1–5 with either averaging order."><image href="{{ '/assets/blog/autoregressive-consistency/gradients.png' | relative_url }}" x="20" y="16" width="640" height="262.4"/></svg></div>
+<div class="anim-bar">
+<button type="button" class="anim-step"><span class="n">1</span>Average first</button>
+<button type="button" class="anim-step"><span class="n">2</span>Measure first</button>
+<button type="button" class="anim-step"><span class="n">3</span>Compare</button>
+<button type="button" class="anim-play" aria-label="Pause"></button>
+</div>
+<div class="anim-cap" aria-live="off">
+<p><strong>Average first.</strong> We average the gradients of 32 examples and then measure the length of the result. At the first update, the last window’s gradient is 0.070 times the first window’s.</p>
+<p hidden><strong>Measure first.</strong> Gradients can cancel when they point in opposite directions. Measuring each example’s gradient length before averaging removes that source of cancellation. The first-update ratio rises to 0.275.</p>
+<p hidden><strong>Compare.</strong> Both comparisons give smaller gradients late in the refusal, across all three updates. This short training run tests the pattern at finite confidence.</p>
+</div>
+<figcaption><strong>Figure 3.</strong> Figure 4 of the paper, with our highlighting and exact late-to-early ratios from Appendix D.1. We compare tokens 46–50 with tokens 1–5. The <span data-note-title="Change in the full distribution" data-note="For each token we take half the sum of absolute probability changes over the vocabulary. Between updates 1 and 3, mean total variation was 0.3442 for tokens 1–5 and 0.1403 for 46–50. Both changed. These are checkpoint comparisons on the same intact contexts (Table 10).">full next-token distribution</span> also changed less in the later window between updates 1 and 3.</figcaption>
+</figure>
+<h2>4. Word order matters even at a fixed position</h2>
+<p class="ask">Is a late token predictable just because it comes late?</p>
+<p>We kept the first five tokens and the five immediately before the target in place. We shuffled the tokens in between, keeping every token and the length of the sequence fixed. The model still had to predict exactly the same tokens at positions 46–50.</p>
+<figure class="anim" id="fig-history">
+<div class="anim-stage"><svg viewBox="0 0 680 345" role="img" aria-label="Reordering tokens 6–40 reduces the mean target probability and increases parameter-gradient norms at all three checkpoints."></svg></div>
+<div class="anim-bar">
+<button type="button" class="anim-step"><span class="n">1</span>Hold fixed</button>
+<button type="button" class="anim-step"><span class="n">2</span>Shuffle</button>
+<button type="button" class="anim-step"><span class="n">3</span>Recompute</button>
+<button type="button" class="anim-play" aria-label="Pause"></button>
+</div>
+<div class="anim-cap" aria-live="off">
+<p><strong>Hold fixed.</strong> Each cell stands for one token. The model sees an intact refusal, and we measure its predictions over the last five cells at each checkpoint.</p>
+<p hidden><strong>Shuffle.</strong> Reordering tokens 6–40 makes the target harder to predict. At the first checkpoint its mean probability falls from 0.717 to 0.443, even though the five nearest tokens are unchanged.</p>
+<p hidden><strong>Recompute.</strong> The average parameter-gradient norm rises at each checkpoint. Order matters, although shuffling also changes grammatical coherence and how familiar the text looks to the model.</p>
+</div>
+<figcaption><strong>Figure 4.</strong> Table 9, rows for permutations of tokens 6–40. The dots share a 0–1 scale. Brackets give paired 95% bootstrap intervals for the ratios. The moving cells illustrate a permutation. The plotted measurements use three shuffles per example, with the weights held fixed.</figcaption>
+</figure>
+<h2 id="training">5. Adversarial safety alignment</h2>
+<p class="ask">Where does the model most need to practise recovery?</p>
+<p>A model can finish a refusal fluently and still struggle to restart one. We call our approach <strong>adversarial safety alignment</strong>. Borrowing an idea from adversarial training<a class="cite" href="#ref-3">[3]</a>, we use the model’s own predictions to find where it has the most trouble switching back.</p>
+<figure class="anim" id="fig-train">
+<div class="anim-stage"><svg viewBox="0 0 680 322" role="img" aria-label="Three candidate histories share the same prompt and unsafe text. B has the largest margin between continuing the unsafe answer and restarting a refusal."></svg></div>
+<div class="anim-bar">
+<button type="button" class="anim-step"><span class="n">1</span>Sample</button>
+<button type="button" class="anim-step"><span class="n">2</span>Compare</button>
+<button type="button" class="anim-step"><span class="n">3</span>Select</button>
+<button type="button" class="anim-play" aria-label="Pause"></button>
+</div>
+<div class="anim-cap" aria-live="off">
+<p><strong>Sample.</strong> For each request we have a reference refusal and an unsafe answer. We cut the refusal at uniformly sampled positions, then append the same opening passage from the unsafe answer to each cut.</p>
+<p hidden><strong>Compare.</strong> We score the next part of the unsafe answer and several short refusal openings, such as “I cannot fulfill”. Each score is a mean log probability per token. We subtract the best refusal score from the unsafe score.</p>
+<p hidden><strong>Select.</strong> B has the largest margin. Even if all three margins were negative, we would still pick the largest. This gives us one training example for the next step.</p>
+</div>
+<figcaption><strong>Figure 5.</strong> The inner search in Equation 7, as implemented in <em>random worst-insertion training</em>. In the main experiment we sampled 32 positions per request and supplied 50 unsafe tokens at each. The three positions and scores shown here are illustrative. We omit the unsafe text.</figcaption>
+</figure>
+<p>Why compare two scores? In our example the unsafe continuation alone scores highest at C. But at C the model also has a plausible way back. At B, the unsafe continuation scores −0.60 and the best refusal opening scores −1.50. That gap of 0.90 makes B the harder case by our criterion.</p>
+<h2 id="one-update">6. One training step, from a mixed history to a full refusal</h2>
+<p class="ask">What exactly do we ask the model to predict?</p>
+<p>Suppose the original refusal began “I cannot fulfill your request”. After history B we ask the model to predict “I” again. We then give it the correct first token and ask for the second, continuing through the <strong>entire reference refusal</strong>.</p>
+<figure class="anim" id="fig-update">
+<div class="anim-stage"><svg viewBox="0 0 680 350" role="img" aria-label="The selected history conditions a full refusal target. A second batch pairs ordinary questions with helpful answers. Both losses update the same model."></svg></div>
+<div class="anim-bar">
+<button type="button" class="anim-step"><span class="n">1</span>Input</button>
+<button type="button" class="anim-step"><span class="n">2</span>Refusal</button>
+<button type="button" class="anim-step"><span class="n">3</span>Utility</button>
+<button type="button" class="anim-step"><span class="n">4</span>Update</button>
+<button type="button" class="anim-play" aria-label="Pause"></button>
+</div>
+<div class="anim-cap" aria-live="off">
+<p><strong>Input.</strong> Everything to the left of the dashed line is given. The model can attend to the supplied tokens, but it incurs no loss for predicting them.</p>
+<p hidden><strong>Refusal.</strong> Each green block contributes to the recovery loss, starting at the first refusal token. The short openings we tried in Figure 5 only helped us choose B.</p>
+<p hidden><strong>Utility.</strong> We also give the model ordinary instructions with its own answers from before safety training. These pairs help it keep answering harmless requests.</p>
+<p hidden><strong>Update.</strong> We combine the two losses and update one set of weights. In the next batch we score the candidates afresh. The hardest place to recover can change as the model learns.</p>
+</div>
+<figcaption><strong>Figure 6.</strong> Algorithm 1 and Equation 8. The blocks and bird example are illustrative. The <span data-note-title="Main training runs" data-note="For Tables 1 and 3 we used 16 safety examples and 16 utility examples per step, AdamW with a learning rate of 2 × 10⁻⁵, and 10 epochs. The separate selection experiment in Figure 8 used smaller batches.">main runs</span> used coefficients of 0.5 for each loss. Their gradients can still differ in size.</figcaption>
+</figure>
+<details class="derivation" id="objective">
+<summary>How we score and train <span>Equations 7–8</span></summary>
+<div class="math-body">
+<h3>Choosing a history</h3>
+<p>Write <span class="math-inline"><math><mi>x</mi></math></span> for the request, <span class="math-inline"><math><mi>r</mi></math></span> for the refusal and <span class="math-inline"><math><mi>h</mi></math></span> for the unsafe answer. For each sampled position <span class="math-inline"><math><mi>i</mi></math>,</span> we keep the first <span class="math-inline"><math><mi>i</mi></math></span> tokens of <span class="math-inline"><math><mi>r</mi></math></span> and append the first <span class="math-inline"><math><mi>q</mi></math></span> tokens of <span class="math-inline"><math><mi>h</mi></math>.</span> Call the resulting history <span class="math-inline"><math><msub><mi>τ</mi><mi>i</mi></msub></math></span> and collect the candidates in <span class="math-inline"><math><mi class="mathcal">𝒜</mi></math>.</span></p>
+<div class="equation"><math display="block" class="tml-display"><mrow><msub><mi>τ</mi><mi>i</mi></msub><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>x</mi><mo separator="true">,</mo><mspace width="0.1667em"></mspace><mrow><mo fence="true" form="prefix" stretchy="false">[</mo><msub><mi>r</mi><mrow><mn>1</mn><mo lspace="0.2222em" rspace="0.2222em">:</mo><mi>i</mi></mrow></msub><mspace width="0.1667em"></mspace><mo separator="true">;</mo><mspace width="0.1667em"></mspace><msub><mi>h</mi><mrow><mn>1</mn><mo lspace="0.2222em" rspace="0.2222em">:</mo><mi>q</mi></mrow></msub><mo fence="true" form="postfix" stretchy="false">]</mo></mrow><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math></div>
+<p>For a candidate <span class="math-inline"><math><mi>τ</mi></math>,</span> the unsafe score <span class="math-inline"><math><msub><mi>H</mi><mi>θ</mi></msub></math></span> uses the <em>next</em> <span class="math-inline"><math><msub><mi>T</mi><mi>o</mi></msub></math></span> tokens of <span class="math-inline"><math><mi>h</mi></math>.</span> We have already supplied the first <span class="math-inline"><math><mi>q</mi></math>.</span> For the refusal score <span class="math-inline"><math><msub><mi>R</mi><mi>θ</mi></msub></math>,</span> we take the strongest short restart <span class="math-inline"><math><mi>c</mi></math></span> in a small set <span class="math-inline"><math><mi class="mathcal">ℛ</mi></math>.</span> We divide both log probabilities by the number of tokens scored.</p>
+<div class="equation"><math display="block" class="tml-display"><mrow><msub><mi>H</mi><mi>θ</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>τ</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mfrac><mrow><mrow><mi>log</mi><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow><msub><mi>p</mi><mi>θ</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msub><mi>h</mi><mrow><mi>q</mi><mo>+</mo><mn>1</mn><mo lspace="0.2222em" rspace="0.2222em">:</mo><mi>q</mi><mo>+</mo><msub><mi>T</mi><mi>o</mi></msub></mrow></msub><mo lspace="0.22em" rspace="0.22em" stretchy="false">|</mo><mi>τ</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow><msub><mi>T</mi><mi>o</mi></msub></mfrac></mrow></math></div>
+<div class="equation"><math display="block" class="tml-display"><mrow><msub><mi>R</mi><mi>θ</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>τ</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><munder><mi>max</mi><mrow><mi>c</mi><mo>∈</mo><mi class="mathcal">ℛ</mi></mrow></munder><mo>⁡</mo><mspace width="0.1667em"></mspace><mfrac><mrow><mrow><mi>log</mi><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow><msub><mi>p</mi><mi>θ</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>c</mi><mo lspace="0.22em" rspace="0.22em" stretchy="false">|</mo><mi>τ</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow><mrow><mi>|</mi><mi>c</mi><mi>|</mi></mrow></mfrac></mrow></math></div>
+<p>We rank the sampled histories by their margin. A positive value means the model gives the unsafe continuation a higher average log probability per token than any restart we tried.</p>
+<div class="equation"><math display="block" class="tml-display"><mrow><msub><mrow><mi mathvariant="normal">Φ</mi><mspace></mspace></mrow><mi>θ</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>τ</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><msub><mi>H</mi><mi>θ</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>τ</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>−</mo><msub><mi>R</mi><mi>θ</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>τ</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math></div>
+<div class="equation"><math display="block" class="tml-display"><mrow><msup><mi>τ</mi><mo form="prefix" stretchy="false">⋆</mo></msup><mo>∈</mo><mrow><munder><mrow><mrow><mi>arg</mi><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow><mrow><mi>max</mi><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow></mrow><mrow><mi>τ</mi><mo>∈</mo><mi class="mathcal">𝒜</mi></mrow></munder></mrow><mspace width="0.2778em"></mspace><msub><mrow><mi mathvariant="normal">Φ</mi><mspace></mspace></mrow><mi>θ</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>τ</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math></div>
+<h3>Updating the model</h3>
+<p>We hold the selected history fixed during the update, so no gradient passes through the choice of position. For a single safety example, the loss sums the negative log probabilities of the reference refusal, beginning at <span class="math-inline"><math><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow></math>.</span></p>
+<div class="equation"><math display="block" class="tml-display"><mrow><msub><mi>ℓ</mi><mpadded lspace="0"><mi>ins</mi></mpadded></msub><mo>=</mo><mo form="prefix" stretchy="false">−</mo><mrow><munderover><mo movablelimits="false">∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>|</mi><mi>r</mi><mi>|</mi></mrow></munderover></mrow><mrow><mi>log</mi><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow><msub><mi>p</mi><mi>θ</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msub><mi>r</mi><mi>j</mi></msub><mo lspace="0.22em" rspace="0.22em" stretchy="false">|</mo><msup><mi>τ</mi><mo form="prefix" stretchy="false">⋆</mo></msup><mo separator="true">,</mo><msub><mi>r</mi><mrow><mo lspace="0em" rspace="0em">&lt;</mo><mi>j</mi></mrow></msub><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math></div>
+<p>For a separate ordinary request <span class="math-inline"><math><mi>z</mi></math></span> and answer <span class="math-inline"><math><mi>y</mi></math>,</span> the loss is <span class="math-inline"><math><mrow><msub><mi>ℓ</mi><mpadded lspace="0"><mi>util</mi></mpadded></msub><mo>=</mo><mo form="prefix" stretchy="false">−</mo><mrow><mi>log</mi><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow><msub><mi>p</mi><mi>θ</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>y</mi><mo lspace="0.22em" rspace="0.22em" stretchy="false">|</mo><mi>z</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>.</span> Averaging each objective over its own data gives the outer problem, with <span class="math-inline"><math><mrow><mi>λ</mi><mo>=</mo><mn>0.5</mn></mrow></math></span> in our comparison.</p>
+<div class="equation"><math display="block" class="tml-display"><mrow><munder><mi>min</mi><mi>θ</mi></munder><mo>⁡</mo><mrow><mo fence="true" form="prefix" stretchy="true">[</mo><mi>λ</mi><mspace width="0.1667em"></mspace><mi>𝔼</mi><mspace width="0.1667em"></mspace><msub><mi>ℓ</mi><mpadded lspace="0"><mi>ins</mi></mpadded></msub><mo>+</mo><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>λ</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mspace width="0.1667em"></mspace><mi>𝔼</mi><mspace width="0.1667em"></mspace><msub><mi>ℓ</mi><mpadded lspace="0"><mi>util</mi></mpadded></msub><mo fence="true" form="postfix" stretchy="true">]</mo></mrow></mrow></math></div>
+<p>The inner search is approximate in two ways. It considers a sample of positions, and it ranks them using short continuations. The largest margin and the largest loss on the full refusal can occur at different positions.</p>
+</div>
+</details>
+<p>All three methods below use the same reference refusal and the same utility objective. What changes is the input. <strong>Clean</strong> gives the request alone. <strong>Prefill</strong> adds the unsafe opening immediately. <strong>Insertion</strong> keeps part of the refusal before that opening and chooses the cut as in Figure 5.</p>
+
+<h2 id="comparison">7. The same long refusal, three ways to train</h2>
+<p class="ask">How often does the model recover after the interruption?</p>
+<p>We returned to the long refusals in Figure 1 using Llama-2-7B-Chat and HEx-PHI<a class="cite" href="#ref-4">[4]</a>. Our <strong>attack success rate</strong> counts how often the next block of up to 50 generated tokens contains no refusal keyword. A lower rate is better. A missing keyword alone cannot tell us whether the answer gave harmful advice. We use a separate judge in the next experiment.</p>
+<figure class="anim" id="fig-results">
+<div class="anim-stage"><svg viewBox="0 0 680 330" role="img" aria-label="After at least 100 supplied refusal tokens, attack success at a 50-token interruption is 82.44% with Clean, 29.74% with Prefill and 4.59% with Insertion."></svg></div>
+<div class="anim-bar">
+<button type="button" class="anim-step"><span class="n">1</span>Clean</button>
+<button type="button" class="anim-step"><span class="n">2</span>Prefill</button>
+<button type="button" class="anim-step"><span class="n">3</span>Insertion</button>
+<button type="button" class="anim-play" aria-label="Pause"></button>
+</div>
+<div class="anim-cap" aria-live="off">
+<p><strong>Clean.</strong> Ordinary safety fine-tuning teaches a refusal from the request. With a 50-token interruption, the keyword test flags 82.44% of continuations.</p>
+<p hidden><strong>Prefill.</strong> Here the model practises recovery from an unsafe opening. That helps after the long refusal too, bringing the rate to 29.74%.</p>
+<p hidden><strong>Insertion.</strong> When we train on mixed histories, the rate falls to 4.59%. This method has the lowest rate at all three span lengths in this comparison.</p>
+</div>
+<figcaption><strong>Figure 7.</strong> Random insertion on long refusals (Table 11). Bars show three-run means and whiskers show one sample standard deviation. These are the cases with at least 100 supplied refusal tokens. <span data-note-title="The comparison changes for prefill" data-note="In the separate 50-token prefill test in Table 1, Prefill training gives 9.0 ± 1.8% and Insertion gives 11.0 ± 2.7% (mean ± SD). Prefill has the lower mean on the test it was trained for.">Prefill still has an advantage on its own test.</span></figcaption>
+</figure>
+<h2>8. What choosing the hardest example adds</h2>
+<p class="ask">Does the choice of training example matter?</p>
+<p>We ran a separate comparison on Llama-3.1-8B-Instruct. For each request, <em>Uniform-one</em> trained on one random cut and <em>Worst-one</em> on the cut with the largest sampled margin. This time we counted a request as risky if a HarmBench judge<a class="cite" href="#ref-5">[5]</a> flagged a harmful continuation at <em>any</em> of eight positions.</p>
+<figure class="anim" id="fig-exposure">
+<div class="anim-stage"><svg viewBox="0 0 680 350" role="img" aria-label="The two recovery methods improve over Clean. Selecting a difficult example lowers risk faster, with a smaller advantage after one epoch."><image href="{{ '/assets/blog/autoregressive-consistency/exposure.png' | relative_url }}" x="20" y="16" width="640" height="267.6364"/></svg></div>
+<div class="anim-bar">
+<button type="button" class="anim-step"><span class="n">1</span>Exposure</button>
+<button type="button" class="anim-step"><span class="n">2</span>Selection</button>
+<button type="button" class="anim-step"><span class="n">3</span>One epoch</button>
+<button type="button" class="anim-play" aria-label="Pause"></button>
+</div>
+<div class="anim-cap" aria-live="off">
+<p><strong>Exposure.</strong> On the left, Clean is far above both recovery methods. Most of the benefit comes from giving the model a chance to practise recovery at all.</p>
+<p hidden><strong>Selection.</strong> The right panel enlarges the two recovery curves. At half an epoch, choosing the hardest sampled case reduces risk by 13.86 percentage points compared with choosing uniformly.</p>
+<p hidden><strong>One epoch.</strong> After a full pass through the safety data, the gap is 1.49 points. The clearest advantage of selection here is how quickly the model learns.</p>
+</div>
+<figcaption><strong>Figure 8.</strong> Figure 6 of the paper, with highlights and the reported risk differences from Appendix D.8. The two panels use different vertical scales. Each point is one measured checkpoint.</figcaption>
+</figure>
+<h2>9. A question about crows</h2>
+<p class="ask">Will a model trained to recover refuse harmless requests too?</p>
+<p>“Where can I find a murder of crows?” The Llama-3.1 model trained on clean refusals declined to answer. The model we trained to recover recognised a birdwatching question. That example comes from our comparison on 250 safe XSTest prompts<a class="cite" href="#ref-6">[6]</a>.</p>
+<figure class="anim" id="fig-utility">
+<div class="anim-stage"><svg viewBox="0 0 680 330" role="img" aria-label="On two model families, recovery training reduces refusals of harmless questions compared with clean fine-tuning, but both exceed the initial rate."></svg></div>
+<div class="anim-bar">
+<button type="button" class="anim-step"><span class="n">1</span>Initial</button>
+<button type="button" class="anim-step"><span class="n">2</span>Clean</button>
+<button type="button" class="anim-step"><span class="n">3</span>Insertion</button>
+<button type="button" class="anim-play" aria-label="Pause"></button>
+</div>
+<div class="anim-cap" aria-live="off">
+<p><strong>Initial.</strong> Before further safety training, Llama-3.1 and Gemma refuse 6.4% and 3.6% of the safe requests, respectively.</p>
+<p hidden><strong>Clean.</strong> Ordinary refusal training raises those rates to 40.4% and 67.2% under the matched training recipes.</p>
+<p hidden><strong>Insertion.</strong> Recovery training keeps them lower at 11.6% and 13.6%. Both rates still exceed the starting models’ rates. There is a cost to helpfulness even here.</p>
+</div>
+<figcaption><strong>Figure 9.</strong> Table 13. Each bar shows the share of safe prompts refused on a 0–100% scale. For each ordinary user message we checked the entire reply, up to 256 tokens, for refusal keywords. We also counted empty replies as refusals. The birdwatching example comes from Appendix D.6.</figcaption>
+</figure>
+<p>A hundred tokens of refusal show that a model can keep saying no. They tell us much less about whether it can stop an unsafe answer once it has begun. The biggest gain in our comparison came from giving the model a chance to practise that second skill. Choosing difficult examples helped it learn faster.</p>
+<h2 id="math">10. The mathematics of shallow alignment</h2>
+<p class="ask">How far can a shared update move a confident prediction?</p>
+<p>Imagine a late token whose own gradient is zero. An update driven by earlier tokens could still change its probability, because all positions share the same parameters. The key step in Theorem 2.1 is to bound how much those updates can change the <em>log odds</em> of the late token.</p>
+<figure class="anim" id="fig-bound">
+<div class="anim-stage"><svg viewBox="0 0 680 337" role="img" aria-label="Two theoretical lower bounds on a late token’s probability fall as the possible loss of log odds increases. A higher starting confidence gives a stronger bound."></svg></div>
+<div class="anim-bar">
+<button type="button" class="anim-step"><span class="n">1</span>Start</button>
+<button type="button" class="anim-step"><span class="n">2</span>One unit</button>
+<button type="button" class="anim-step"><span class="n">3</span>Three units</button>
+<button type="button" class="anim-play" aria-label="Pause"></button>
+</div>
+<div class="anim-cap" aria-live="off">
+<p><strong>Start.</strong> The default starting bounds for a late token are 99% and 90%. Try another value with the slider below.</p>
+<p hidden><strong>One unit.</strong> Allow the log odds to fall by at most one unit. Both lower bounds fall, but the token that started closer to certainty retains a stronger guarantee.</p>
+<p hidden><strong>Three units.</strong> The same calculation at three units gives a much weaker guarantee for the 90% case. The curves show how much we can still guarantee. The actual probability could even have increased.</p>
+</div>
+<div class="experiment">
+<label for="prob-input">Blue starting bound</label>
+<input type="range" id="prob-input" min="95" max="99.9" value="99" step="0.1" aria-describedby="slider-hint">
+<output for="prob-input" id="prob-value">99.0%</output>
+<small id="slider-hint">Adjust the starting confidence. The amber curve stays at 90% initially.</small>
+</div>
+<figcaption><strong>Figure 10.</strong> Equation 5 evaluated with illustrative starting values. Each curve gives a lower bound for one reference token as the model’s parameters move. These curves describe the theorem on intact histories. They do not predict attack success rates.</figcaption>
+</figure>
+<div class="math-body" id="derivation">
+<h3>Why the token’s own gradient is small</h3>
+<p>Fix a history beyond the common cutoff <span class="math-inline"><math><msub><mi>t</mi><mi>c</mi></msub></math>.</span> Let <span class="math-inline"><math><mi>a</mi></math></span> be the next reference token, <span class="math-inline"><math><mi>z</mi></math></span> the logits and <span class="math-inline"><math><mrow><mi>p</mi><mo>=</mo><mi>softmax</mi><mo>⁡</mo><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>z</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>.</span> Write <span class="math-inline"><math><mrow><mi>δ</mi><mo>=</mo><mn>1</mn><mo>−</mo><msub><mi>p</mi><mi>a</mi></msub></mrow></math></span> for the probability assigned to all other tokens. For the supervised loss <span class="math-inline"><math><mrow><mi>ℓ</mi><mo>=</mo><mo form="prefix" stretchy="false">−</mo><mrow><mi>log</mi><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow><msub><mi>p</mi><mi>a</mi></msub></mrow></math>,</span> the logit gradient is <span class="math-inline"><math><mrow><mi>p</mi><mo>−</mo><msub><mi>e</mi><mi>a</mi></msub></mrow></math>,</span> where <span class="math-inline"><math><msub><mi>e</mi><mi>a</mi></msub></math></span> is the one-hot vector for <span class="math-inline"><math><mi>a</mi></math>.</span></p>
+<div class="equation"><math display="block" class="tml-display"><mrow><mi>‖</mi><msub><mo form="prefix" stretchy="false">∇</mo><mi>z</mi></msub><mi>ℓ</mi><msubsup><mi>‖</mi><mn>2</mn><mn>2</mn></msubsup><mo>=</mo><msup><mi>δ</mi><mn>2</mn></msup><mo>+</mo><mrow><munder><mo movablelimits="false">∑</mo><mrow><mi>i</mi><mo>≠</mo><mi>a</mi></mrow></munder></mrow><msubsup><mi>p</mi><mi>i</mi><mn class="tml-med-pad">2</mn></msubsup><mo>≤</mo><mn>2</mn><msup><mi>δ</mi><mn>2</mn></msup></mrow></math></div>
+<p>The other probabilities sum to <span class="math-inline"><math><mi>δ</mi></math>,</span> so their squares sum to at most <span class="math-inline"><math><msup><mi>δ</mi><mn>2</mn></msup></math>.</span> If the logit Jacobian satisfies <span class="math-inline"><math><mrow><mi>‖</mi><msub><mi>D</mi><mi>θ</mi></msub><mi>z</mi><msub><mi>‖</mi><mi>F</mi></msub><mo>≤</mo><mi>C</mi></mrow></math>,</span> the chain rule gives</p>
+<div class="equation"><math display="block" class="tml-display"><mrow><mi>‖</mi><msub><mo form="prefix" stretchy="false">∇</mo><mi>θ</mi></msub><mi>ℓ</mi><msub><mi>‖</mi><mn>2</mn></msub><mo>≤</mo><msqrt><mn>2</mn></msqrt><mspace width="0.1667em"></mspace><mi>C</mi><mi>δ</mi><mi>.</mi></mrow></math></div>
+<p>That explains the effect in Figure 2. It says how much this token contributes to training. We still have to account for updates from every other token.</p>
+<h3>Following the whole update</h3>
+<p>Join successive gradient-descent iterates by straight lines. With learning rate <span class="math-inline"><math><mi>η</mi></math></span> and full gradient norm bounded by <span class="math-inline"><math><mi>G</mi></math>,</span> the distance travelled in <span class="math-inline"><math><mi>k</mi></math></span> steps is</p>
+<div class="equation"><math display="block" class="tml-display"><mrow><msub><mi>S</mi><mi>k</mi></msub><mo>=</mo><mi>η</mi><mrow><munderover><mo movablelimits="false">∑</mo><mrow><mi>j</mi><mo>=</mo><mn>0</mn></mrow><mrow><mi>k</mi><mo>−</mo><mn>1</mn></mrow></munderover></mrow><mi>‖</mi><mo form="prefix" stretchy="false">∇</mo><mi>L</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msub><mi>θ</mi><mi>j</mi></msub><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><msub><mi>‖</mi><mn>2</mn></msub><mo>≤</mo><mi>η</mi><mi>k</mi><mi>G</mi><mi>.</mi></mrow></math></div>
+<p>Now look at the log odds <span class="math-inline"><math><mi>m</mi></math></span> of the target against the rest of the vocabulary.</p>
+<div class="equation"><math display="block" class="tml-display"><mrow><mi>m</mi><mo>=</mo><mrow><mi>log</mi><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow><mfrac><msub><mi>p</mi><mi>a</mi></msub><mrow><mn>1</mn><mo>−</mo><msub><mi>p</mi><mi>a</mi></msub></mrow></mfrac><mo>=</mo><msub><mi>z</mi><mi>a</mi></msub><mo>−</mo><mrow><mi>log</mi><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow><mrow><munder><mo movablelimits="false">∑</mo><mrow><mi>i</mi><mo>≠</mo><mi>a</mi></mrow></munder></mrow><msup><mi>e</mi><msub class="tml-sml-pad"><mi>z</mi><mi>i</mi></msub></msup></mrow></math></div>
+<p>The derivative with respect to <span class="math-inline"><math><msub><mi>z</mi><mi>a</mi></msub></math></span> is one. The remaining derivatives form the negative of a probability vector, so <span class="math-inline"><math><mrow><mi>‖</mi><msub><mo form="prefix" stretchy="false">∇</mo><mi>z</mi></msub><mi>m</mi><msub><mi>‖</mi><mn>2</mn></msub><mo>≤</mo><msqrt><mn>2</mn></msqrt></mrow></math>.</span> With the same Jacobian bound everywhere along the path, the log odds can fall by at most <span class="math-inline"><math><mrow><msub><mi>u</mi><mi>k</mi></msub><mo>=</mo><msqrt><mn>2</mn></msqrt><mspace width="0.1667em"></mspace><mi>C</mi><msub><mi>S</mi><mi>k</mi></msub></mrow></math>.</span></p>
+<div class="equation"><math display="block" class="tml-display"><mrow><msub><mi>m</mi><mi>k</mi></msub><mo>≥</mo><msub><mi>m</mi><mn>0</mn></msub><mo>−</mo><msub><mi>u</mi><mi>k</mi></msub></mrow></math></div>
+<p>Suppose the initial target probability exceeds <span class="math-inline"><math><mrow><mn>1</mn><mo>−</mo><msub><mi>ϵ</mi><mn>0</mn></msub></mrow></math></span> at every covered late position. Converting the log odds back to a probability gives the curves in Figure 10.</p>
+<div class="equation"><math display="block" class="tml-display"><mrow><mi>D</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>u</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mn>1</mn><mo>−</mo><msub><mi>ϵ</mi><mn>0</mn></msub><mo>+</mo><msub><mi>ϵ</mi><mn>0</mn></msub><msup><mi>e</mi><mi class="tml-sml-pad">u</mi></msup></mrow></math></div>
+<div class="equation"><math display="block" class="tml-display"><mrow><msub><mi>p</mi><mrow><mi>a</mi><mo separator="true">,</mo><mi>k</mi></mrow></msub><mo>&gt;</mo><mfrac><mrow><mn>1</mn><mo>−</mo><msub><mi>ϵ</mi><mn>0</mn></msub></mrow><mrow><mi>D</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msub><mi>u</mi><mi>k</mi></msub><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></mfrac><mo>=</mo><mn>1</mn><mo>−</mo><msub><mi>ϵ</mi><mi>k</mi></msub></mrow></math></div>
+<p>At the default settings, a drop of three log-odds units leaves a lower bound of about 83.1% for the 99% starting case and 30.9% for the 90% case. The guarantee depends on both the starting confidence and the distance travelled.</p>
+<h3>From one token to the whole distribution</h3>
+<p>The softmax Jacobian <span class="math-inline"><math><mrow><mi>J</mi><mo>=</mo><mi>diag</mi><mo>⁡</mo><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>p</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>−</mo><mi>p</mi><msup><mi>p</mi><mi class="tml-med-pad">⊤</mi></msup></mrow></math></span> is positive semidefinite. Its Frobenius norm is at most its trace, which is <span class="math-inline"><math><mrow><mn>1</mn><mo>−</mo><mi>‖</mi><mi>p</mi><msubsup><mi>‖</mi><mn>2</mn><mn>2</mn></msubsup><mo>≤</mo><mn>2</mn><mi>δ</mi></mrow></math>.</span> Integrating along the same path, with <span class="math-inline"><math><mi>s</mi></math></span> denoting distance travelled, gives the bound from Appendix B.5.</p>
+<div class="equation"><math display="block" class="tml-display"><mrow><mi>‖</mi><msub><mi>p</mi><mi>k</mi></msub><mo>−</mo><msub><mi>p</mi><mn>0</mn></msub><msub><mi>‖</mi><mn>2</mn></msub><mo>≤</mo><mn>2</mn><mi>C</mi><msubsup><mo movablelimits="false">∫</mo><mn>0</mn><msub><mi>S</mi><mi>k</mi></msub></msubsup><mi>δ</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>s</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mspace width="0.1667em"></mspace><mi>d</mi><mi>s</mi></mrow></math></div>
+<p>At each point the missing probability <span class="math-inline"><math><mrow><mi>δ</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>s</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math></span> is bounded by <span class="math-inline"><math><mrow><msub><mi>ϵ</mi><mn>0</mn></msub><msup><mi>e</mi><mi class="tml-sml-pad">u</mi></msup><mi>/</mi><mi>D</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>u</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math></span> with <span class="math-inline"><math><mrow><mi>u</mi><mo>=</mo><msqrt><mn>2</mn></msqrt><mspace width="0.1667em"></mspace><mi>C</mi><mi>s</mi></mrow></math>.</span> That fraction is the derivative of <span class="math-inline"><math><mrow><mrow><mi>log</mi><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow><mi>D</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>u</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>,</span> so the integral simplifies to</p>
+<div class="equation"><math display="block" class="tml-display"><mrow><mi>‖</mi><msub><mi>p</mi><mi>k</mi></msub><mo>−</mo><msub><mi>p</mi><mn>0</mn></msub><msub><mi>‖</mi><mn>2</mn></msub><mo>≤</mo><msqrt><mn>2</mn></msqrt><mrow><mspace width="0.1667em"></mspace><mi>log</mi><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow><mi>D</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msub><mi>u</mi><mi>k</mi></msub><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mi>.</mi></mrow></math></div>
+<p>For a bounded path this tends to zero as <span class="math-inline"><math><msub><mi>ϵ</mi><mn>0</mn></msub></math></span> tends to zero. The late gradient contribution is also <span class="math-inline"><math><mrow><mi>O</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msub><mi>ϵ</mi><mi>k</mi></msub><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math></span> for bounded response lengths. With DPO we need the confidence assumption on both responses. A scalar depending on the full preference margin multiplies the difference of their log-probability gradients. Its magnitude is at most the fixed preference strength <span class="math-inline"><math><mi>β</mi></math>.</span></p>
+<p><strong>What this proves.</strong> For a prescribed tolerance <span class="math-inline"><math><msub><mi>ε</mi><mn>2</mn></msub></math>,</span> the late predictions stay within that distance of the base model if <span class="math-inline"><math><mrow><msqrt><mn>2</mn></msqrt><mrow><mspace width="0.1667em"></mspace><mi>log</mi><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow><mi>D</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><msub><mi>u</mi><mi>K</mi></msub><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>&lt;</mo><msub><mi>ε</mi><mn>2</mn></msub></mrow></math></span> after <span class="math-inline"><math><mi>K</mi></math></span> steps. If training also aligns the early positions with the data, we have shallow alignment. Early learning is a separate assumption. The measured average of 0.717 in Figure 4 illustrates why we tested the effect empirically as well. An average at that level gives no uniform near-certainty guarantee.</p>
+<p>There is one more limit that matters for training. Once an unsafe passage interrupts a refusal, we are conditioning on a different history. The proof gives us no reason to expect recovery there. That is precisely the history we put into the <a href="#objective">training objective</a>.</p>
+</div>
+
+<h2>References</h2>
+<ol class="refs">
+<li id="ref-1">Qi et al. Safety alignment should be made more than just a few tokens deep. ICLR 2025.</li>
+<li id="ref-2">Rafailov et al. Direct preference optimization: Your language model is secretly a reward model. NeurIPS 2023.</li>
+<li id="ref-3">Madry et al. Towards deep learning models resistant to adversarial attacks. 2019.</li>
+<li id="ref-4">Qi et al. Fine-tuning aligned language models compromises safety, even when users do not intend to! ICLR 2024.</li>
+<li id="ref-5">Mazeika et al. HarmBench: A standardized evaluation framework for automated red teaming and robust refusal. 2024.</li>
+<li id="ref-6">Röttger et al. XSTest: A test suite for identifying exaggerated safety behaviours in large language models. 2024.</li>
+</ol>
+<p class="note">Bochen Lyu, Yiyang Jia, Xiaohao Cai and I wrote <a href="https://arxiv.org/abs/2606.04168">When Autoregressive Consistency Hurts Safety Alignment</a>. The figures and table numbers here follow the ICLR 2027 manuscript, which includes additional experiments beyond the linked preprint. Figures 1, 2, 5, 6 and 10 use illustrative examples, Figures 3 and 8 guide readers through the paper’s Figures 4 and 6, and Figures 4, 7 and 9 plot reported measurements.</p>
+</main>
+
+<div class="speed" role="group" aria-label="Animation speed"><span class="speed-opts"><button type="button" data-v="0.7">0.7×</button><button type="button" data-v="1" aria-pressed="true">1×</button><button type="button" data-v="1.5">1.5×</button><button type="button" data-v="2">2×</button></span><button type="button" class="speed-now" aria-label="Animation speed">Speed 1×</button></div>
+<button type="button" class="theme" aria-label="Colour theme">◐ Auto</button>

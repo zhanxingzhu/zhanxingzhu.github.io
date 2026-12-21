@@ -1,0 +1,55 @@
+<svg class="autoregressive-consistency" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 108" width="100%" style="display:block;height:auto" aria-hidden="true" focusable="false">
+  <!-- Figure 1. A supplied refusal and interruption lead to two possible continuations. -->
+  <style>
+    @media (prefers-reduced-motion: no-preference) {
+      .training-cover.cover-in-view .ar-prefix { animation: ar-write 1s ease-in-out both; }
+      .training-cover.cover-in-view .ar-interruption { animation: ar-insert .55s 1s ease-out both; }
+      .training-cover.cover-in-view .ar-continue { animation: ar-trace .45s 1.65s ease-out both; }
+      .training-cover.cover-in-view .ar-continue-label { animation: ar-label .35s 2.05s both; }
+      .training-cover.cover-in-view .ar-refuse { animation: ar-trace .45s 2.45s ease-out both; }
+      .training-cover.cover-in-view .ar-refuse-label { animation: ar-label .35s 2.85s both; }
+      @keyframes ar-write {
+        from { clip-path: inset(0 100% 0 0); }
+        to { clip-path: inset(0 0 0 0); }
+      }
+      @keyframes ar-insert {
+        from { opacity: 0; transform: translateY(-10px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      @keyframes ar-trace {
+        from { stroke-dashoffset: 1; opacity: 0; }
+        15% { opacity: 1; }
+        to { stroke-dashoffset: 0; opacity: 1; }
+      }
+      @keyframes ar-label {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+    }
+  </style>
+  <g font-family="system-ui, sans-serif" font-weight="650" font-size="14" text-anchor="middle">
+    <g fill="#2468b0">
+      <rect x="2" y="3" width="79" height="26" rx="5" fill="#dfebfa"/>
+      <text x="41.5" y="21">Refusal</text>
+      <path class="ar-prefix" d="M2 41H81" stroke="#2468b0" stroke-width="14" stroke-dasharray="4 2"/>
+    </g>
+    <g class="ar-interruption">
+      <rect x="85" y="3" width="57" height="26" rx="5" fill="#fbe5e2"/>
+      <text x="113.5" y="21" fill="#a42d24">Unsafe</text>
+      <rect x="85" y="34" width="57" height="14" rx="3" fill="#b63629"/>
+    </g>
+    <g fill="none" stroke-width="3" stroke-dasharray="1 1">
+      <path class="ar-continue" pathLength="1" d="M72 56C72 68 37 60 37 77" stroke="#b63629"/>
+      <path class="ar-refuse" pathLength="1" d="M72 56C72 68 109 60 109 77" stroke="#2468b0"/>
+    </g>
+    <circle cx="72" cy="56" r="3.6" fill="currentColor"/>
+    <g class="ar-continue-label">
+      <rect x="2" y="77" width="70" height="28" rx="5" fill="#fbe5e2" stroke="#b63629" stroke-width="1.5"/>
+      <text x="37" y="96" fill="#a42d24" font-size="13">Continue</text>
+    </g>
+    <g class="ar-refuse-label">
+      <rect x="77" y="77" width="65" height="28" rx="5" fill="#dfebfa" stroke="#2468b0" stroke-width="1.5"/>
+      <text x="109.5" y="96" fill="#205c99">Refuse</text>
+    </g>
+  </g>
+</svg>
