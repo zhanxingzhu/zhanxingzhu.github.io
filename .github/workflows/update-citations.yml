@@ -23,7 +23,7 @@ jobs:
           ref: master
       - uses: ruby/setup-ruby@v1
         with:
-          ruby-version: '3.2.2'
+          ruby-version: '3.2'
           bundler-cache: true
       - name: Refresh the saved Scholar snapshot
         run: bundle exec ruby bin/update_scholar.rb
