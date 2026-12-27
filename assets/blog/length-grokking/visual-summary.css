@@ -1,0 +1,142 @@
+/* Use the existing research-post controls, native MathML, zoom and proof styles. */
+@import url("../autoregressive-consistency/visual-summary.css");
+
+.visual-summary {
+  --paper: #fff;
+  --rule: #ced6de;
+  --link: #225e96;
+  --navbar-height: 58px;
+  --route-height: 45px;
+}
+.visual-summary.night { --paper: #141414; --rule: #3b424b; --link: #93c4f3; }
+.visual-summary h1, .visual-summary h2 { text-wrap: balance; }
+.visual-summary p, .visual-summary figcaption { text-wrap: pretty; }
+.visual-summary .math-links {
+  display: flex;
+  align-items: baseline;
+  gap: .35em .88em;
+  flex-wrap: wrap;
+  font-size: .76em;
+  line-height: 1.45;
+  border-block: 1px solid var(--rule);
+  padding: .8em 0;
+  margin-block: 3em 1em;
+}
+.visual-summary .math-links strong { color: var(--text-primary); }
+.visual-summary .math-links a { color: var(--link); text-decoration: underline; text-underline-offset: 4px; }
+.visual-summary .experiment { margin-block: .7em .8em; row-gap: .4em; grid-template-columns: auto minmax(3em,1fr) 6.6em; }
+.visual-summary .experiment + .anim-bar { margin-top: .65em; }
+.visual-summary .formula .equation { font-size: clamp(18px, 3.1vw, 23px); }
+.visual-summary .formula .equation + .equation { padding-top: .62em; }
+
+/* Keep the three row links beneath the site's header, including when it wraps. */
+#length-grokking [id] { scroll-margin-top: calc(var(--navbar-height) + var(--route-height) + 20px); }
+.visual-summary .route {
+  position: sticky;
+  top: var(--navbar-height);
+  z-index: 4;
+  display: flex;
+  justify-content: space-between;
+  gap: .4em;
+  margin-block: 2.5em 2em;
+  line-height: 1.35;
+  font-size: .72em;
+  background: var(--paper);
+}
+.visual-summary .route::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 min(0px, (var(--col) - var(--stage)) / 2);
+  background: var(--paper);
+  border-block: 1px solid var(--rule);
+}
+.visual-summary .route a {
+  position: relative;
+  display: block;
+  white-space: nowrap;
+  padding: 1em 0;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+.visual-summary .route a b { margin-right: .12em; font-variant-numeric: tabular-nums; }
+.visual-summary .route a.home { font-weight: 700; color: var(--text-primary); }
+.visual-summary .route a.home::before { content: "↑ "; font-weight: 400; }
+.visual-summary .route a[aria-current], .visual-summary .route a:focus-visible, .visual-summary .route a:hover { color: var(--link); }
+.visual-summary .route a[aria-current]::after { content: ""; position: absolute; inset: auto 0 0; height: 2px; background: currentColor; }
+.visual-summary .route a:focus-visible, .visual-summary .row-link:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; }
+.visual-summary #fig-overview { margin-top: .85em; scroll-margin-top: calc(var(--navbar-height) + 14px); }
+.visual-summary #fig-overview .anim-stage svg { max-height: calc(100vh - var(--navbar-height) - 14rem); }
+.visual-summary #fig-overview .anim-cap { min-height: 3.2em; }
+.visual-summary #fig-overview .anim-bar { margin-top: 1.05em; }
+.visual-summary #fig-overview .anim-cap strong { color: var(--text-primary); }
+.visual-summary h2.part {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 1.76em;
+  line-height: 1.18;
+  letter-spacing: -.013em;
+  margin-block: 2em .54em;
+  padding: 0;
+  border: none;
+}
+.visual-summary h2.part a {
+  color: var(--link);
+  display: block;
+  width: fit-content;
+  font: 700 calc(.7 * var(--unit))/1.4 var(--sans);
+  text-transform: uppercase;
+  letter-spacing: .105em;
+  margin-bottom: .8em;
+  text-wrap: wrap;
+}
+.visual-summary h2.part a span { margin-inline: .22em; }
+.visual-summary h2.part a:hover { text-decoration: underline; text-underline-offset: .24em; }
+.visual-summary .route + h2.part { margin-top: 1.2em; }
+.visual-summary .key { margin-block: .35em 1.4em; font-size: .76em; gap: .36em 1.1em; }
+.visual-summary .key i { height: .68em; width: .68em; border-radius: 50%; }
+.visual-summary .first-ask { margin-block: .12em .75em; color: var(--text-secondary); }
+.visual-summary .overview-ask, .visual-summary .turn {
+  font-size: 1.08em;
+  color: var(--text-primary);
+  font-weight: 700;
+  letter-spacing: -.012em;
+  line-height: 1.35;
+  margin-block: 2em .65em;
+}
+.visual-summary .overview-ask { margin-top: 1.55em; }
+.visual-summary .ending { border-top: 1px solid var(--rule); padding-top: 1.4em; margin-top: 2.3em; }
+@media (max-width: 1128px) {
+  .visual-summary .route::before { inset: 0 min(0px, (var(--col) - 100vw) / 2 + var(--gutter)); }
+}
+@media (max-width: 730px) {
+  .visual-summary .route a span { display: none; }
+  .visual-summary #fig-overview .anim-cap { min-height: 4.6em; }
+  .visual-summary #fig-overview .anim-bar { gap: .25em; margin-top: .55em; }
+  .visual-summary #fig-overview .anim-stage.enlarged svg { max-height: none; }
+  .visual-summary .key { gap: .4em .86em; }
+  .visual-summary h2.part { font-size: 1.65em; }
+}
+@media (max-width: 570px) {
+  .visual-summary .experiment { grid-template-columns: 1fr 6em; }
+  .visual-summary .pair-inputs input#rate { grid-row: 4; }
+  .visual-summary .pair-inputs output#rate-val { grid-row: 3; }
+  .visual-summary .pair-inputs label[for=rate] { grid-row: 3; grid-column: 1; }
+  .visual-summary .formula .equation { font-size: clamp(15px, 4.6vw, 19px); }
+  .visual-summary .anim-cap { min-height: 6em; }
+}
+@media (max-width: 450px) {
+  .visual-summary .route a.home::before { content: ""; }
+  .visual-summary .route a b { margin-right: 0; }
+  .visual-summary .route { gap: .1em; font-size: .7em; }
+  .visual-summary #fig-overview .anim-step { padding: .3em .36em .3em .22em; font-size: calc(.68 * var(--unit)); }
+}
+@media (max-width: 370px) {
+  .visual-summary .route { font-size: .65em; }
+  .visual-summary #fig-overview .anim-step { font-size: calc(.62 * var(--unit)); padding-inline: .35em; }
+  .visual-summary #fig-overview .anim-step .n { display: none; }
+}
+@media (max-height: 520px) {
+  .visual-summary .route { position: relative; top: auto; }
+  .visual-summary .anim-stage svg, .visual-summary #fig-overview .anim-stage svg { max-height: none; }
+}
