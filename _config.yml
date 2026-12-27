@@ -257,6 +257,8 @@ jekyll-minifier:
     - assets/blog/aitchison/visual-summary.js
     - assets/blog/autoregressive-consistency/visual-summary.css
     - assets/blog/autoregressive-consistency/visual-summary.js
+    - assets/blog/length-grokking/visual-summary.css
+    - assets/blog/length-grokking/visual-summary.js
   uglifier_args:
     harmony: true
 

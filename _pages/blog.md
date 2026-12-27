@@ -15,7 +15,7 @@ nav_order: 1
   <ul class="research-blog-list">
     {% for post in research_posts %}
       <li>
-        {% include research-post-meta.liquid date=post.date body=post.content %}
+        {% include research-post-meta.liquid date=post.date body=post.content minutes=post.reading_minutes %}
         <h2><a href="{{ post.url | relative_url }}">{{ post.title | escape }}</a></h2>
         <p>{{ post.description | escape }}</p>
       </li>
